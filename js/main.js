@@ -6,8 +6,10 @@ import { T, BRIDGES, ITEM, PLACE } from './story.js';
 import { chapter2, SPAWN2, NAMES2 } from './chapter2.js';
 import { SHARE } from './story2.js';
 import { water, waterTop, onWeir, U } from './upper.js';
+import { chapter3, SPAWN3, PLEDGE } from './chapter3.js';
+import { N as TOWN, townDeck, inCanal } from './town.js';
 import { audio, startAudio, setMute, sfx } from './audio.js';
-import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tapTalk, design } from './ui.js';
+import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tug, tickTug, hitTug, tapTalk, design } from './ui.js';
 
 const KEY = 'hakuchizu-save-1', DEBUG = location.hash === '#debug';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -15,9 +17,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap =
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null });
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null });
 let S = fresh(), mode = 'title';
-const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 9e9];
+const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 9e9];
 const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0);
 const maxFood = () => S.share === 'ban' ? 5 : 3;
 const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0);
@@ -49,7 +51,7 @@ const holdPole = on => { if (on) { hero.armR.add(pole); pole.rotation.set(.55, 0
 holdPole(true);
 const P = { x: 0, z: 38, y: 0, yaw: Math.PI, vx: 0, vz: 0, inv: 0, dodge: 0, dcd: 0, swing: 0, combo: 0, comboT: 0, buffered: false, kx: 0, kz: 0, mx: 0, mz: 0, chan: null };
 const npc = {};
-for (const [id, x, z, yaw] of [['tome', 2.6, 6.2, .3], ['lira', -6.8, 26.4, 1.0], ['gen', 5.5, 24, -.6], ['sou', 2.5, -48, 0], ['seki', 13.6, 19.6, -1.2], ['mio', 28.4, 31, 2.6]]) {
+for (const [id, x, z, yaw] of [['tome', 2.6, 6.2, .3], ['lira', -6.8, 26.4, 1.0], ['gen', 5.5, 24, -.6], ['sou', 2.5, -48, 0], ['seki', 13.6, 19.6, -1.2], ['mio', 28.4, 31, 2.6], ['kaname', 6, 17, 0], ['yone', 9, 16, 0], ['koma', 20, 26.6, 0]]) {
   const h = M.makeHuman(M.PEOPLE[id]); npc[id] = { id, h, x, z, yaw, base: yaw }; scene.add(h.group);
 }
 { const h = M.makeCrow(); npc.crow = { id: 'crow', h, x: 0, z: -38, yaw: 0, base: 0, hide: true }; scene.add(h.group); }
@@ -89,29 +91,31 @@ function num(x, y, z, text, cls = '') {
 // ---- 高さと当たり判定 ----
 const inGorge = (x, z) => Math.abs(z - W.zc(x)) < HALF + .15;
 const onDeck = (x, z) => bridge && W.area === 'valley' && Math.abs(x) < 1.9 && Math.abs(z - BZ) <= HALF + .25;
-function floorY(x, z) { if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
+function floorY(x, z) { if (W.area === 'town') return townDeck(x, z) ?? W.groundY(x, z); if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
 function moveTo(e, nx, nz, r, isHero) {
-  const upper = W.area === 'upper', was = !upper && inGorge(e.x, e.z);
-  if (upper) {   // 深い水と高い段差には入れない
-    const bad = (x, z) => (!onWeir(x, z) && waterTop(x, z) - W.height(x, z) > .95) || floorY(x, z) - floorY(e.x, e.z) > 1;
+  const upper = W.area === 'upper', isTown = W.area === 'town', was = !upper && !isTown && inGorge(e.x, e.z);
+  if (upper || isTown) {   // 深い水と高い段差には入れない
+    const bad = (x, z) => (isTown ? inCanal(x, z) : !onWeir(x, z) && waterTop(x, z) - W.height(x, z) > .95) || floorY(x, z) - floorY(e.x, e.z) > 1;
     if (bad(nx, nz)) { if (!bad(nx, e.z)) nz = e.z; else if (!bad(e.x, nz)) nx = e.x; else { nx = e.x; nz = e.z; } }
   } else if (inGorge(nx, nz)) {
     if (isHero && bridge && was) nx = clamp(nx, -1.35, 1.35);
     else if (!(isHero && bridge && Math.abs(nx) <= 1.35)) { const c = W.zc(nx); nz = c + Math.sign(e.z - W.zc(e.x) || 1) * (HALF + .16); }
   }
-  for (const list of [W.colliders, upper ? two.solids : solids]) for (const c of list) { const dx = nx - c.x, dz = nz - c.z, R = c.r + r; if (dx * dx + dz * dz < R * R) { const d = hyp(dx, dz) || .01; nx = c.x + dx / d * R; nz = c.z + dz / d * R; } }
+  for (const list of [W.colliders, upper ? two.solids : isTown ? three.solids : solids]) for (const c of list) { const dx = nx - c.x, dz = nz - c.z, R = c.r + r; if (dx * dx + dz * dz < R * R) { const d = hyp(dx, dz) || .01; nx = c.x + dx / d * R; nz = c.z + dz / d * R; } }
   if (isHero) for (const k in npc) { const c = npc[k]; if (c.hide || (boss && k === 'crow') || (two.ally.on && k === 'crow')) continue; const dx = nx - c.x, dz = nz - c.z, d = hyp(dx, dz) || .01; if (d < .75) { nx = c.x + dx / d * .75; nz = c.z + dz / d * .75; } }
-  const q = hyp(nx / 56, nz / 63); if (q > 1) { nx /= q; nz /= q; }
+  if (isTown) { nx = clamp(nx, -57, 57); nz = clamp(nz, -62, 62); }
+  const q = isTown ? 0 : hyp(nx / 56, nz / 63); if (q > 1) { nx /= q; nz /= q; }
   e.x = nx; e.z = nz;
 }
 
 // ---- 敵 ----
 const SPAWN = [['y', 17, 41], ['y', 29, 43], ['y', 33, 52], ['y', -22, 38], ['y', -30, 22], ['y', 20, 14], ['k', 30, 18], ['k', 14, 53], ['y', -5, -27.5, 1], ['y', 6, -27, 1]];
 const foes = []; let boss = null;
+const ch = () => W.area === 'town' ? three : two, calmed = () => S.stage >= (W.area === 'town' ? 17 : 11);   // いまいる土地の章と、敵が静まったか
 function addFoe(kind, x, z, north) {
-  const m = kind === 'y' ? M.makeYuragi() : kind === 'k' ? M.makeKiri() : two.makeFoe(kind); scene.add(m.group);
+  const m = kind === 'y' ? M.makeYuragi() : kind === 'k' ? M.makeKiri() : ch().makeFoe(kind); scene.add(m.group);
   const f = { kind, m, x, z, hx: x, hz: z, north: !!north, yaw: Math.random() * 6, st: 'idle', t: Math.random() * 3, r: m.r, max: kind === 'y' ? 18 : 40, y: 0, lift: 0, hitT: 0 };
-  f.max = W.area === 'upper' ? two.POWER[kind].hp : f.max; f.exp = W.area === 'upper' ? two.POWER[kind].exp : kind === 'y' ? 8 : 18; f.hp = f.max; foes.push(f); return f;
+  f.max = W.area !== 'valley' ? ch().POWER[kind].hp : f.max; f.exp = W.area !== 'valley' ? ch().POWER[kind].exp : kind === 'y' ? 8 : 18; f.hp = f.max; foes.push(f); return f;
 }
 function settle(f, quiet) {   // 倒した敵は土に帰る
   if (f.kind === 'n' && !quiet) for (const s of [-1, 1]) { const c = addFoe('m', f.x + Math.cos(f.yaw) * s * .9, f.z - Math.sin(f.yaw) * s * .9); c.st = 'stun'; c.t = .7; c.minion = true; }
@@ -122,16 +126,17 @@ function showRing(f, x, z, r) { ring.owner = f; ring.visible = true; ring.positi
 function showLane(f, w, l) { lane.owner = f; lane.visible = true; lane.position.set(f.x, floorY(f.x, f.z) + .16, f.z); lane.rotation.y = f.yaw; lane.scale.set(w, 1, l); }
 const facing = (f, dt, rate = 6) => { const a = Math.atan2(P.x - f.x, P.z - f.z); f.yaw += wrap(a - f.yaw) * Math.min(1, dt * rate); };
 function hurtHero(d, fx_, fz) {
-  if (P.inv > 0 || mode !== 'play') return; P.inv = .9; if (P.chan) { P.chan = null; toast('測るのを中断された'); } S.hp = Math.max(0, S.hp - d); sfx('hurt'); shake = .3; num(P.x, P.y + 1.8, P.z, d, 'h');
+  if (P.inv > 0 || mode !== 'play') return; P.inv = .9; if (P.chan) { toast(P.chan.stop || '測るのを中断された'); P.chan = null; } S.hp = Math.max(0, S.hp - d); sfx('hurt'); shake = .3; num(P.x, P.y + 1.8, P.z, d, 'h');
   const l = hyp(P.x - fx_, P.z - fz) || 1; P.kx = (P.x - fx_) / l * 9; P.kz = (P.z - fz) / l * 9; burst(P.x, P.y + 1, P.z, '#d5301f', 6); if (S.hp <= 0) fallDown();
 }
 function foeStep(f, dt) {
-  const g = f.m.group, d = hyp(P.x - f.x, P.z - f.z), kind = f.kind, up = W.area === 'upper';
-  if (f.st === 'dead') { f.t -= dt; const s = clamp(g.scale.y - dt * 3, 0, 1); g.scale.set(1 + (1 - s) * .8, s, 1 + (1 - s) * .8); g.visible = s > .02; if (f.t <= 0 && d > 26 && !f.minion && (up ? S.stage < 11 : f.north ? S.stage === 4 : S.stage < 2)) { f.st = 'idle'; f.hp = f.max; f.x = f.hx; f.z = f.hz; g.scale.setScalar(1); g.visible = true; } return; }
+  const g = f.m.group, d = hyp(P.x - f.x, P.z - f.z), kind = f.kind, up = W.area !== 'valley';
+  if (f.st === 'dead') { f.t -= dt; const s = clamp(g.scale.y - dt * 3, 0, 1); g.scale.set(1 + (1 - s) * .8, s, 1 + (1 - s) * .8); g.visible = s > .02; if (f.t <= 0 && d > 26 && !f.minion && (up ? !calmed() : f.north ? S.stage === 4 : S.stage < 2)) { f.st = 'idle'; f.hp = f.max; f.x = f.hx; f.z = f.hz; g.scale.setScalar(1); g.visible = true; } return; }
   f.t -= dt; f.hitT = Math.max(0, f.hitT - dt); let nx = f.x, nz = f.z; f.lift = 0; let sx = 1, sy = 1; const time = W.uniforms.uTime.value;
-  const active = mode === 'play' && (up ? S.stage < 11 : f.north ? S.stage >= 4 && P.z < BZ - HALF + 1 : S.stage >= 1);
-  const safe = W.surveyed(P.x, P.z) > .5, y = kind !== 'k', see = y ? 11 : 14, big = up ? 4 : 0;
+  const active = mode === 'play' && (up ? !calmed() : f.north ? S.stage >= 4 && P.z < BZ - HALF + 1 : S.stage >= 1);
+  const safe = W.surveyed(P.x, P.z) > .5, y = kind !== 'k', see = y ? 11 : 14, big = W.area === 'town' ? 6 : up ? 4 : 0;
   if (kind === 'w') [nx, nz, sx, sy] = two.stepSaka(f, dt, d, active, safe);
+  else if (kind === 'r') [nx, nz, sx, sy] = three.stepNawa(f, dt, d, active, safe);
   else switch (f.st) {
     case 'idle': if (f.t <= 0) { f.t = 2 + Math.random() * 3; f.wy = hyp(f.x - f.hx, f.z - f.hz) > 5 ? Math.atan2(f.hx - f.x, f.hz - f.z) : Math.random() * 6.28; }
       f.yaw += wrap((f.wy ?? 0) - f.yaw) * dt * 2; if (f.t > 1.4) { nx += Math.sin(f.yaw) * dt * .8; nz += Math.cos(f.yaw) * dt * .8; }
@@ -156,7 +161,7 @@ function foeStep(f, dt) {
 }
 // クロウ(一騎打ち)
 function bossStep(b, dt) {
-  if (b.kind === 'mina') return two.stepBoss(b, dt);
+  if (b.kind === 'mina') return two.stepBoss(b, dt); if (b.kind === 'yosu') return three.stepBoss(b, dt);
   const h = npc.crow.h, d = hyp(P.x - b.x, P.z - b.z), hard = b.hp < b.max * .55; b.t -= dt; b.hitT = Math.max(0, b.hitT - dt); let nx = b.x, nz = b.z, v = 0; b.lift = 0; let arm = -.4;
   if (mode === 'play') switch (b.st) {
     case 'stalk': facing(b, dt, 5); v = d > 4.2 ? 3.6 : 0; if (d < 3 && b.t > .3) v = -2; nx += Math.sin(b.yaw) * v * dt; nz += Math.cos(b.yaw) * v * dt;
@@ -185,11 +190,11 @@ function connect() {
   let any = false;
   for (const f of targets()) {
     const dx = f.x - P.x, dz = f.z - P.z, d = hyp(dx, dz); if (d > 2.5 + f.r || (d > 1 && Math.abs(wrap(Math.atan2(dx, dz) - P.yaw)) > 1.15)) continue;
-    if (f.kind === 'mina' && f.st !== 'open') { any = any || 1; num(f.x, f.y + 2.6, f.z, '手応えなし', 'i'); continue; }
+    if ((f.kind === 'mina' || f.armored) && f.st !== 'open') { any = any || 1; num(f.x, f.y + 2.6, f.z, f.armored || '手応えなし', 'i'); continue; }
     const weak = f.st === 'tired' || f.st === 'open', dmg = Math.round(atk() * (P.combo === 2 ? 1.6 : 1) * (weak ? 1.8 : f === boss ? .6 : 1) * (.92 + Math.random() * .16));
     f.hp -= dmg; f.hitT = .12; any = weak ? 2 : any || 1; num(f.x, f.y + 1.6, f.z, dmg, weak ? 'c' : ''); burst(f.x, f.y + .9, f.z, weak ? '#ffd45e' : '#fffdf2', weak ? 12 : 6);
     if (f !== boss) { f.kx = dx / (d || 1) * 7; f.kz = dz / (d || 1) * 7; if (f.st === 'chase' || f.st === 'idle' || (f.kind !== 'k' && P.combo === 2 && f.st === 'wind')) { f.st = 'stun'; f.t = .3; } if (f.hp <= 0) defeat(f); }
-    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else winBoss(); break; }
+    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else winBoss(); break; }
   }
   if (any) { sfx(any === 2 ? 'crit' : 'hit'); stopT = any === 2 ? .07 : .035; shake = Math.max(shake, any === 2 ? .22 : .1); }
 }
@@ -228,7 +233,7 @@ press('bHit', strike); press('bDodge', dodge); press('bEat', eat); press('act', 
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault(); if (e.repeat) return; keys[k] = true; startAudio();
   const go = k === ' ' || k === 'enter' || k === 'e';
-  if (mode === 'talk' && !$('talk').hidden) { if (go) { e.preventDefault(); tapTalk(); } return; } if (level.on || rod.on) { if (go) { e.preventDefault(); if (rod.on) hitRod(); else hitLevel(); } return; }
+  if (mode === 'talk' && !$('talk').hidden) { if (go) { e.preventDefault(); tapTalk(); } return; } if (level.on || rod.on || tug.on) { if (go) { e.preventDefault(); if (tug.on) hitTug(); else if (rod.on) hitRod(); else hitLevel(); } return; }
   if (k === 'm' || k === 'escape') { if (!$('book').hidden) closeBook(); else if (!$('design').hidden) $('dsclose').click(); else if (mode === 'play') openBook(); }
   if (mode !== 'play') return; if (k === 'j') strike(); if (k === ' ') dodge(); if (k === 'r') eat(); if (k === 'e' || k === 'enter') doAct();
 });
@@ -236,8 +241,8 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; }); addEvent
 
 // ---- 調べる・話す ----
 function near() {
-  if (mode !== 'play' || (boss && boss.kind !== 'mina')) return null; const D = (x, z) => hyp(P.x - x, P.z - z); let best = null, bd = 99; const add = (d, r, label, fn) => { if (d < r && d < bd) { bd = d; best = { label, fn }; } };
-  if (S.stage >= 7) two.near(add, D); if (boss) return best;
+  if (mode !== 'play' || (boss && boss.kind === 'crow')) return null; const D = (x, z) => hyp(P.x - x, P.z - z); let best = null, bd = 99; const add = (d, r, label, fn) => { if (d < r && d < bd) { bd = d; best = { label, fn }; } };
+  if (S.stage >= 7 && W.area !== 'town') two.near(add, D); if (S.stage >= 13) three.near(add, D); if (boss) return best;
   for (const k in npc) if (!npc[k].hide && !(k === 'crow' && two.ally.on)) add(D(npc[k].x, npc[k].z), 2.3, '話す', () => talkTo(k));
   if (S.stage === 1) for (const k in W.POINTS) if (S.pts[k] == null) add(D(W.POINTS[k].x, W.POINTS[k].z), 2.4, 'ここを測る', () => surveyAt(k));
   if (S.stage === 3) add(D(0, 4.2), 3, '橋を架ける', () => planBridge());
@@ -254,7 +259,7 @@ function talkTo(k) {
   const n = npc[k];
   return act(async () => {
     lookAtNpc(n); const st = S.stage;
-    if (st >= 6 && await two.talk(k)) return;
+    if (st >= 12 && await three.talk(k)) return; if (st >= 6 && await two.talk(k)) return;
     if (k === 'tome') {
       if (st === 0) { await say(T.tome0); S.stage = 1; S.food = 3; toast('三つの点を測りに行こう'); }
       else if (st === 2) { await say(T.tome2); S.stage = 3; toast('橋の材料を集めて、たもとへ'); }
@@ -310,23 +315,22 @@ function meetCrow() {
   });
 }
 const bossBar = on => { $('boss').hidden = !on; if (on) $('bname').textContent = boss.name; };
-function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
+function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
 function winBoss() {
   endBoss(); S.stage = 5; stopT = .25; sfx('crit');
   return act(async () => { await wait(ui.fast ? 1 : 500); lookAtNpc(npc.crow); await say(T.crow2); await fade(true); placePeople(); W.setSurvey(6, 0, -46, 21, -1, true); W.drawMap(); await fade(false); gain(80); toast('里のソウに会いに行こう'); });
 }
 function fallDown() {
-  if (mode !== 'play') return; const wasBoss = !!boss, up = W.area === 'upper'; if (boss) endBoss(); two.clearFx();
+  if (mode !== 'play') return; const wasBoss = !!boss, up = W.area !== 'valley', inTown = W.area === 'town'; if (boss) endBoss(); two.clearFx(); three.clearFx();
   return act(async () => {
-    await fade(true); S.hp = maxHp(); S.food = Math.max(S.food, S.stage >= 1 ? 2 : 0); if (up) { P.x = wasBoss ? 12 : 19; P.z = wasBoss ? -33 : 21; if (two.ally.on) { npc.crow.x = P.x + 1.5; npc.crow.z = P.z + 1; } } else if (wasBoss) { npc.crow.x = 0; npc.crow.z = -38; P.x = 0; P.z = -24; P.yaw = Math.PI; view.yaw = 0; } else { P.x = W.FIRE.x + 2; P.z = W.FIRE.z + 1.5; }
-    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); cut = null; await fade(false); await say(up ? T.down.slice(0, 1) : T.down);
+    await fade(true); S.hp = maxHp(); S.food = Math.max(S.food, S.stage >= 1 ? 2 : 0); if (up) { [P.x, P.z] = inTown ? wasBoss ? [22, -10] : [6, 21] : wasBoss ? [12, -33] : [19, 21]; if (two.ally.on) { npc.crow.x = P.x + 1.5; npc.crow.z = P.z + 1; } } else if (wasBoss) { npc.crow.x = 0; npc.crow.z = -38; P.x = 0; P.z = -24; P.yaw = Math.PI; view.yaw = 0; } else { P.x = W.FIRE.x + 2; P.z = W.FIRE.z + 1.5; }
+    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); if (inTown) { for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } placeAll(); } cut = null; await fade(false); await say(up ? T.down.slice(0, 1) : T.down);
   });
 }
 async function decide() {
   await say(T.sou); const e = await ask(T.choice, '橋をどうする'); S.ending = e; S.stage = 6; await say(T.after[e]); await fade(true);
   finishBridge(); placePeople(); setCut(25, 13, -3, -2, -1, -20, true); W.setSurvey(7, 0, -45, 120, -1); audio.layers = 4; await fade(false); sfx('settle'); await wait(ui.fast ? 1 : 5200); await fade(true);
-  if (e === 'cut') { P.x = 0; P.z = 6; } mode = 'end'; save(); showEnd(); await fade(false);
-  await waitGoon();
+  if (e === 'cut') { P.x = 0; P.z = 6; } mode = 'end'; save(); showEnd(); const go = waitGoon(); await fade(false); await go;
 }
 const waitGoon = async () => {
   await new Promise(r => $('goon').onclick = () => { $('end').hidden = true; r(); });
@@ -338,17 +342,23 @@ function finishBridge() {
 const clockText = s => `${Math.floor(s / 60)}分${String(Math.floor(s % 60)).padStart(2, '0')}秒`;
 const stats = () => [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['かかった時間', clockText(S.time)], ['閉合差', `${misclose()}秒`], ['架けた橋', BRIDGES[S.bridge]?.name || 'まだない'], ['測量士レベル', S.lv]];
 const dl = (e, rows) => e.replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
-function showEnd([t, p] = T.epilogue[S.ending], extra = '', label = '第一章 おわり', rows = stats()) { $('ec').textContent = label; $('et').textContent = t; $('ep').textContent = p; $('ex').textContent = extra; $('ex').hidden = !extra; $('goon').textContent = S.stage === 6 ? '第二章へ進む' : 'この土地を歩く'; dl($('es'), rows); $('end').hidden = false; }
-async function finish(text, extra, label) { await fade(true); cut = null; mode = 'end'; save(); showEnd(text, extra, label, [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['かかった時間', clockText(S.time)], ['高さの平均誤差', `${Math.round(Object.values(S.marks).reduce((a, b) => a + b, 0) / 3)}mm`], ['水の分け方', SHARE[S.share].name], ['堰守の木札', `${S.tags.length}/5枚`], ['測量士レベル', S.lv]]); await fade(false); await waitGoon(); }
+function showEnd([t, p] = T.epilogue[S.ending], extra = '', label = '第一章 おわり', rows = stats()) { $('ec').textContent = label; $('et').textContent = t; $('ep').textContent = p; $('ex').textContent = extra; $('ex').hidden = !extra; $('goon').textContent = S.stage === 6 ? '第二章へ進む' : S.stage === 12 ? '第三章へ進む' : 'この土地を歩く'; dl($('es'), rows); $('es').classList.toggle('two', rows.length > 8); $('end').hidden = false; }
+async function finish(text, extra, label, rows) { await fade(true); cut = null; mode = 'end'; save(); showEnd(text, extra, label, rows || [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['かかった時間', clockText(S.time)], ['高さの平均誤差', `${Math.round(Object.values(S.marks).reduce((a, b) => a + b, 0) / 3)}mm`], ['水の分け方', SHARE[S.share].name], ['堰守の木札', `${S.tags.length}/5枚`], ['測量士レベル', S.lv]]); const go = waitGoon(); await fade(false); await go; }
+
+// 三章を通した記録
+const mean = o => { const v = Object.values(o); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0; };
+const record = () => [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['かかった時間', clockText(S.time)], ['閉合差', `${misclose()}秒`], ['高さの平均誤差', `${mean(S.marks)}mm`], ['杭をゆすった回数', `${S.tugs}回`], ['架けた橋', BRIDGES[S.bridge]?.name || 'なし'], ['水の分け方', SHARE[S.share]?.name || 'なし'], ['境の決め方', PLEDGE[S.promise].name], ['堰守の木札', `${S.tags.length}/5枚`], ['橋の刻印', `${S.brands.length}/5本`], ['測量士レベル', S.lv]];
 
 // ---- 土地の移動 ----
 function enterArea(name) {
-  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = name === 'upper' ? 1 : 0;
-  while (foes.length) scene.remove(foes.pop().m.group); clearTele(null); ring.visible = lane.visible = false; two.clearFx();
+  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = { valley: 0, upper: 1, town: 2 }[name];
+  while (foes.length) scene.remove(foes.pop().m.group); clearTele(null); ring.visible = lane.visible = false; two.clearFx(); three.clearFx();
   if (name === 'valley') { valleySurvey(); for (const [k, x, z, n] of SPAWN) if (n ? S.stage <= 4 : S.stage < 2) addFoe(k, x, z, n); placePeople(); }
+  else if (name === 'town') { three.enterTown(); if (S.stage < 17) for (const [k, x, z] of SPAWN3) addFoe(k, x, z); }
   else { two.enterUpper(); if (S.stage < 11) for (const [k, x, z] of SPAWN2) addFoe(k, x, z); }
-  if (name === 'upper') two.place(); else npc.seki.hide = npc.mio.hide = true; W.drawMap();
+  if (name !== 'valley') two.place(); else npc.seki.hide = npc.mio.hide = true; three.place(); W.drawMap();
 }
+const placeAll = () => { if (W.area === 'valley') placePeople(); else two.place(); three.place(); };
 async function travel(name, x, z, yaw) { await fade(true); P.x = x; P.z = z; P.yaw = yaw; view.yaw = yaw - Math.PI; await wait(30); enterArea(name); cut = null; camInit = false; document.body.classList.remove('cut'); update(.02); await fade(false); }
 
 // 進行に合わせて人を置く
@@ -382,7 +392,7 @@ function goal() {
   }
   if (S.stage === 4) return boss ? ['クロウの問いに腕で答える', boss.x, boss.z] : ['橋を渡る', 0, P.z > -20 ? -24 : -38];
   if (S.stage === 5) return ['里のソウと話す', npc.sou.x, npc.sou.z];
-  return two.goal();
+  return S.stage >= 12 ? three.goal() : two.goal();
 }
 const mini = $('minicv').getContext('2d'); let hudT = 0, mapT = 0, lastHud = '';
 function pin(g, x, y, c, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#26231d'; g.stroke(); }
@@ -394,7 +404,7 @@ function hud() {
     $('gtext').textContent = text + (d > 4 ? `　${Math.round(d)}m` : ''); $('mu').textContent = S.food; $('mats').textContent = S.stage >= 1 && S.stage < 4 ? Object.keys(ITEM).map(k => `${ITEM[k]} ${S[k]}`).join('　') : ''; if (boss) $('boss').lastElementChild.firstElementChild.style.width = boss.hp / boss.max * 100 + '%';
   }
   $('arrow').style.visibility = d > 3 ? '' : 'hidden'; if (d) { const dx = gx - P.x, dz = gz - P.z, c = Math.cos(view.yaw), s = Math.sin(view.yaw); $('arrow').style.transform = `rotate(${Math.atan2(dx * c - dz * s, -(dx * s + dz * c))}rad)`; }
-  const N = 220, k = N / 62, [mx, my] = W.toMap(P.x, P.z), q = W.mapCanvas.width / W.SIZE; mini.fillStyle = '#f7f5ed'; mini.fillRect(0, 0, N, N); mini.save(); mini.translate(N / 2, N / 2); mini.scale(k / q, k / q); mini.drawImage(W.mapCanvas, -mx, -my); mini.restore();
+  const N = 220, k = N / 62, [mx, my] = W.toMap(P.x, P.z), q = W.mapCanvas.width / W.SIZE; mini.fillStyle = W.blank(); mini.fillRect(0, 0, N, N); mini.save(); mini.translate(N / 2, N / 2); mini.scale(k / q, k / q); mini.drawImage(W.mapCanvas, -mx, -my); mini.restore();
   const at = (x, z) => [N / 2 + (x - P.x) * k, N / 2 + (z - P.z) * k]; if (bridge && W.area === 'valley') { const [a, b] = at(0, BZ); mini.fillStyle = '#74502f'; mini.fillRect(a - 6, b - HALF * k, 12, HALF * 2 * k); }
   for (const n in npc) if (!npc[n].hide) pin(mini, ...at(npc[n].x, npc[n].z), '#e0bd62', 7); foes.forEach(f => { if (f.st !== 'dead' && hyp(f.x - P.x, f.z - P.z) < 24) pin(mini, ...at(f.x, f.z), '#fff', 5); });
   if (gx != null) { let [a, b] = at(gx, gz); pin(mini, clamp(a, 12, N - 12), clamp(b, 12, N - 12), '#d5301f', 9); }
@@ -403,18 +413,19 @@ function hud() {
 }
 function openBook() {
   if (mode !== 'play' || boss) return; mode = 'panel'; clearMove(); W.drawMap(); const g = $('bigmap').getContext('2d'), N = 800, at = (x, z) => { const s = N / 140; return [N / 2 + x * s, N / 2 + (z + 2) * s]; };
-  const q = W.mapCanvas.width / W.SIZE, w = 140 * q; g.fillStyle = '#f7f5ed'; g.fillRect(0, 0, N, N); g.drawImage(W.mapCanvas, W.mapCanvas.width / 2 - w / 2, W.mapCanvas.height / 2 - w / 2 - 2 * q, w, w, 0, 0, N, N);
-  const up = W.area === 'upper'; if (bridge && !up) { const [x, y] = at(0, BZ); g.fillStyle = '#74502f'; g.fillRect(x - 9, y - HALF * N / 140, 18, HALF * 2 * N / 140); }
+  const q = W.mapCanvas.width / W.SIZE, w = 140 * q; g.fillStyle = W.blank(); g.fillRect(0, 0, N, N); g.drawImage(W.mapCanvas, W.mapCanvas.width / 2 - w / 2, W.mapCanvas.height / 2 - w / 2 - 2 * q, w, w, 0, 0, N, N);
+  const up = W.area !== 'valley', inTown = W.area === 'town'; if (bridge && !up) { const [x, y] = at(0, BZ); g.fillStyle = '#74502f'; g.fillRect(x - 9, y - HALF * N / 140, 18, HALF * 2 * N / 140); }
   g.textAlign = 'center'; g.font = '600 24px "Klee One",sans-serif'; g.lineWidth = 6; g.lineJoin = 'round'; const label = (t, x, y, c = '#26231d') => { g.strokeStyle = '#fffdf5'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-  for (const p of two.pins()) { const [x, y] = at(p.x, p.z); pin(g, x, y, p.done ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); if (p.note) label(p.note, x, y + 34, '#a3210f'); }
+  for (const p of [...two.pins(), ...three.pins()]) { const [x, y] = at(p.x, p.z); pin(g, x, y, p.done ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); if (p.note) label(p.note, x, y + 34, '#a3210f'); }
   if (S.stage >= 1 && !up) {
     const L = sides(), pr = [['a', 'b', L.ab], ['b', 'c', L.bc], ['c', 'a', L.ca]];
     for (const [i, j, l] of pr) if (S.pts[i] != null && S.pts[j] != null) { const a = at(W.POINTS[i].x, W.POINTS[i].z), b = at(W.POINTS[j].x, W.POINTS[j].z); g.lineWidth = 4; g.strokeStyle = '#d5301f'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.lineWidth = 6; label(l.toFixed(2) + 'm', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8, '#a3210f'); }
     for (const k in W.POINTS) { const p = W.POINTS[k], [x, y] = at(p.x, p.z); pin(g, x, y, S.pts[k] != null ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); }
   }
-  g.lineWidth = 6; if (up) { label('堰の村', ...at(27, 22)); label('堰', ...at(U.weir.x, 14)); label('水源', ...at(0, -50)); } else label('谷戸村', ...at(0, 33)); if (S.stage >= 5 && !up) label('音無の里', ...at(0, -56)); { const [x, y] = at(P.x, P.z); pin(g, x, y, '#174a39', 11); label(S.name, x, y + 34, '#174a39'); }
+  g.lineWidth = 6; if (inTown) { label('千杭', ...at(TOWN.kaname.x, 12)); label('四つ辻', ...at(TOWN.arena.x, TOWN.arena.z)); } else if (up) { label('堰の村', ...at(27, 22)); label('堰', ...at(U.weir.x, 14)); label('水源', ...at(0, -50)); } else label('谷戸村', ...at(0, 33)); if (S.stage >= 5 && !up) label('音無の里', ...at(0, -56)); { const [x, y] = at(P.x, P.z); pin(g, x, y, '#174a39', 11); label(S.name, x, y + 34, '#174a39'); }
   const n = $('notes'); n.replaceChildren(); const h = t => { const e = document.createElement('h3'); e.textContent = t; n.append(e); }, table = r => { const e = document.createElement('dl'); dl(e, r); n.append(e); };
   h('いまの目的'); const t = document.createElement('div'); t.textContent = goal()[0]; n.append(t);
+  if (S.stage >= 15) { h('千杭の境'); table([...three.count(), ['橋の刻印', `${S.brands.length}/5本`]]); }
   if (S.stage >= 9) { h('堰からの高低差'); table(Object.keys(NAMES2).map(k => [NAMES2[k], S.marks[k] != null ? `${two.diff(k) > 0 ? '+' : '−'}${Math.abs(two.diff(k)).toFixed(3)}m` : '未測量'])); }
   h(S.stage >= 6 ? '第一章の測点の誤差' : '測点の誤差'); table(Object.entries(W.POINTS).map(([k, p]) => [p.name, S.pts[k] != null ? `${S.pts[k]}mm` : '未測量'])); h('持ちもの'); table([...Object.keys(ITEM).map(k => [ITEM[k], S[k]]), ['むすび', S.food], ['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`]]);
   h('操作'); const o = document.createElement('div'); o.textContent = touchy() ? '画面の左をなぞって移動、右をなぞって見まわす。' : 'WASDで移動、ドラッグで見まわす。J=打つ、Space=かわす、E=話す・測る、R=むすび、M=野帳。'; n.append(o);
@@ -426,7 +437,7 @@ function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').on
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function update(dt) {
   const live = mode === 'play'; if (stopT > 0) { stopT -= dt; dt *= .08; }
-  world.update(dt, W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P); two.update(dt);
+  world.update(dt, W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt);
   if (W.area === 'valley') { const w = W.place().water, y = -W.DEPTH + (S.stage >= 6 && S.stage < 11 ? .7 : 2.2); w.position.y += (y - w.position.y) * Math.min(1, dt); }
   if (W.growSurvey(dt)) { mapT -= dt; if (mapT <= 0) { mapT = .35; W.drawMap(); mapT0 = true; } } else if (mapT0) { mapT0 = false; W.drawMap(); }
   // 主人公
@@ -457,7 +468,7 @@ function update(dt) {
   audio.battle = !!boss || (live && foes.some(f => ['chase', 'wind', 'rush', 'tired', 'stun'].includes(f.st)));
   if (W.area === 'valley') for (const i of items) if (!i.gone) { const d = hyp(i.x - P.x, i.z - P.z); i.g.visible = d < 70 && S.stage >= 1; if (d < 45) i.g.position.y = W.groundY(i.x, i.z) + .06 + Math.abs(Math.sin(W.uniforms.uTime.value * 2 + i.x)) * .12; }
   for (const k in markers) { const p = W.POINTS[k]; markers[k].visible = S.stage >= 1; markers[k].position.y = W.groundY(p.x, p.z); markers[k].beam.material.opacity = .26 + Math.sin(W.uniforms.uTime.value * 2.5) * .1; }
-  bridge?.tick?.(dt); if (mode === 'survey') { tickLevel(dt); tickRod(dt); }
+  bridge?.tick?.(dt); if (mode === 'survey') { tickLevel(dt); tickRod(dt); tickTug(dt); }
   fx.forEach((f, i) => { if (f.t <= 0) return; f.t -= dt; f.vy -= 9 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; fxM.setMatrixAt(i, Mx.compose(Vx.set(f.x, f.y, f.z), Qx.setFromEuler(Ex.set(f.t * 9, f.t * 7, 0)), Sx.setScalar(Math.max(0, f.t / f.life)))); }); fxM.instanceMatrix.needsUpdate = true;
   // カメラ
   if (cut) { const k = cut.snap ? 1 : Math.min(1, dt * 3.2); cut.snap = false; camP.lerp(cut.p, k); camL.lerp(cut.l, k); }
@@ -471,12 +482,13 @@ function update(dt) {
   const f = cut ? camL : P; sun.target.position.set(f.x, 0, f.z); sun.position.set(f.x - 20, 34, f.z + 16);
   hudT -= dt; if (mode === 'play' && hudT <= 0) { hudT = .06; hud(); }
 }
-// ---- 第二章に渡す道具 ----
-const two = chapter2({
+// ---- 第二章と第三章に渡す道具 ----
+const kit = {
   P, npc, foes, scene, pole, view, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, get boss() { return boss; }, set boss(v) { boss = v; },
   act, setCut, lookAtNpc, gain, floorY, moveTo, burst, num, hurtHero, addFoe, settle, defeat, endBoss, bossBar, maxHp, maxFood, travel, finish,
-  survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); },
-});
+  survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); }, enterArea, placeAll, record, get tall() { return cam.aspect < 1; }, get ally() { return two.ally; },
+};
+const two = chapter2(kit), three = chapter3(kit);
 let mapT0 = false, last = 0, slow = 0, saveT = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (window.__pause) return; update(dt); renderer.render(scene, cam);
@@ -489,7 +501,7 @@ function portraits() {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, .1, 20), n = 208; s.background = new THREE.Color('#cfe0d6'); const l = new THREE.DirectionalLight('#fff0d8', 2.6); l.position.set(-2, 3, 4); s.add(l, new THREE.HemisphereLight('#fff8ea', '#b9ab8c', 1.8));
   renderer.setPixelRatio(1); renderer.setSize(n, n, false); const cv = document.createElement('canvas'); cv.width = cv.height = n;
   const shot = (id, o, y, d) => { s.add(o); c.position.set(d * .28, y + .08, d); c.lookAt(0, y, 0); renderer.render(s, c); cv.getContext('2d').drawImage(renderer.domElement, 0, 0, n, n); ui.faces[id] = cv.toDataURL('image/png'); s.remove(o); };
-  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
+  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio', 'kaname', 'yone', 'koma']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
   const k = M.makeCrow(); k.walk(0, 0); shot('crow', k.group, 1.52, 2.7); const p = M.makePole(); p.rotation.y = .2; shot('pol', p, 2.2, 1.55); resize();
 }
 
@@ -508,11 +520,11 @@ $('again').onclick = () => {
 addEventListener('pagehide', () => { if (mode === 'play') save(); });
 
 if (!touchy()) for (const [id, k] of [['bHit', 'J'], ['bDodge', 'Space'], ['bEat', 'R']]) $(id).title = `キー: ${k}`;
-portraits(); W.setSurvey(0, 0, 30, 18, 1, true); W.setSurvey(1, 0, 7, 9, 1, true); P.x = -.4; P.z = 5.2; P.yaw = Math.PI - .5; npc.crow.hide = npc.sou.hide = npc.seki.hide = npc.mio.hide = true; W.drawMap();
+portraits(); W.setSurvey(0, 0, 30, 18, 1, true); W.setSurvey(1, 0, 7, 9, 1, true); P.x = -.4; P.z = 5.2; P.yaw = Math.PI - .5; npc.crow.hide = npc.sou.hide = npc.seki.hide = npc.mio.hide = npc.kaname.hide = npc.yone.hide = npc.koma.hide = true; W.drawMap();
 $('loading').hidden = true; $('menu').hidden = false; if (readSave()) $('cont').hidden = false;
 // 新しい版に差し替わったとき、遊んでいた続きから再開する
 const hot = window.claude?.hot; hot?.snapshot?.(() => { if (mode === 'title') return {}; if (!boss) save(); return { s: S }; });
 const boot = d => { if (d?.s?.v === 1) begin({ ...fresh(), ...d.s }, false); };
 if (hot?.ready) hot.ready(boot); else if (hot?.data) boot(hot.data);
-if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, two, water, markPos: U.marks, travel, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
+if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, two, three, town: TOWN, water, markPos: U.marks, travel, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
 requestAnimationFrame(t => { last = t; $('fade').classList.remove('on'); frame(t); });
