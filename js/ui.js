@@ -112,6 +112,34 @@ export function hitTug() {
 }
 $('tugbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitTug(); });
 
+// ---- 高さの印: 上下する赤い札を、言われた高さで止める。物差しは町(青)と島(赤)で48cmずれている ----
+export const mark = { on: false, t: 0, v: 4, freeze: 0, done: null, miss: 0 };
+export const MKOFF = .48;
+// q: {zero:'town'|'isle', v:言われた高さ, show:['town','isle']}。戻り値は {mm, miss}
+export function startMark(name, q) {
+  Object.assign(mark, { on: true, t: Math.random() * 6, q, goal: q.zero === 'town' ? q.v : q.v + MKOFF, freeze: 0, miss: 0, ok: 0, view: (Math.random() - .5) * .3 }); $('mkname').textContent = name; const b = el('b', q.zero === 'isle' ? 'r' : '', `${q.zero === 'isle' ? '島' : '町'}の ${q.v.toFixed(3)}`); $('mkq').replaceChildren(b, ' の高さで止める'); const li = $('mkreads').firstElementChild; li.textContent = '青は町の目盛り、赤は島の目盛り'; li.className = ''; $('mk').hidden = false; mark.v = 4.24; drawMark(); $('mkbtn').focus({ preventScroll: true });
+  return new Promise(r => mark.done = r);
+}
+function drawMark() {
+  const c = $('mkcv'), g = c.getContext('2d'), W = c.width, H = c.height, k = 300, mid = 4.24 + mark.view, y = v => H / 2 - (v - mid) * k; const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#cfdfe0'); s.addColorStop(1, '#a9bfb9'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#c3ae84'; for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { g.beginPath(); g.ellipse(j * 104 + (i % 2) * 52 - 20, H + 8 - i * 26, 50, 13, 0, 0, 7); g.fillStyle = ['#c9b68c', '#bda97e', '#d3c39b'][(i + j) % 3]; g.fill(); }
+  const staff = (x, off, col, label) => { g.fillStyle = '#fffdf4'; g.fillRect(x - 62, 0, 124, H); g.strokeStyle = '#26231d'; g.lineWidth = 3; g.strokeRect(x - 62, -4, 124, H + 8); g.fillStyle = col; for (let i = 26; i <= 56; i++) { const v = i / 10, yy = y(v + off); if (yy < -30 || yy > H + 30) continue; const big = i % 5 === 0; g.fillRect(x - 62, yy - 2.5, big ? 58 : 34, 5); if (i % 5 === 0) { g.font = `800 ${i % 10 ? 28 : 38}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(v.toFixed(1), x + 2, yy); } } g.fillRect(x - 62, 0, 124, 40); g.fillStyle = '#fff'; g.font = '800 27px sans-serif'; g.textAlign = 'center'; g.fillText(label, x, 21); };
+  const both = mark.q.show.length > 1; if (mark.q.show.includes('town')) staff(both ? 300 : 420, 0, '#1f6f9a', '町'); if (mark.q.show.includes('isle')) staff(both ? 540 : 420, MKOFF, '#c8402c', '島');
+  const yy = y(mark.v); g.fillStyle = mark.freeze > 0 ? mark.ok ? '#174a39' : '#777' : '#d5301f'; g.fillRect(150, yy - 4, W - 300, 8); for (const [x, d] of [[150, 1], [W - 150, -1]]) { g.beginPath(); g.moveTo(x + d * 34, yy); g.lineTo(x - d * 12, yy - 24); g.lineTo(x - d * 12, yy + 24); g.closePath(); g.fill(); }
+}
+export function tickMark(dt) {
+  if (!mark.on) return;
+  if (mark.freeze > 0) { mark.freeze -= dt; if (mark.freeze <= 0 && mark.ok) { mark.on = false; $('mk').hidden = true; mark.done({ mm: mark.ok, miss: mark.miss }); } return; }
+  mark.t += dt; mark.v = 4.24 + Math.sin(mark.t * .95) * .5 + Math.sin(mark.t * .41 + 1) * .05; drawMark();
+}
+export function hitMark() {
+  if (!mark.on || mark.freeze > 0) return; const e = mark.v - mark.goal, mm = Math.max(1, Math.round(Math.abs(e) * 1000)), li = $('mkreads').firstElementChild, other = Math.abs(Math.abs(e) - MKOFF) < .09;
+  if (mm <= 80) { mark.ok = mm; li.textContent = `誤差 ${mm}mm　${mm <= 15 ? '見事な精度だ' : mm <= 40 ? '十分な精度だ' : '粗いが、使える'}`; li.className = mm <= 15 ? 'g' : mm <= 40 ? 'm' : 'b'; sfx(mm <= 40 ? 'good' : 'ok'); mark.freeze = .9; }
+  else { mark.miss++; li.textContent = other ? '48cm違う。もう片方のゼロで読んでいる' : `${Math.round(mm / 10)}cm ${e > 0 ? '高い' : '低い'}。もう一度`; li.className = 'b'; sfx('hurt'); mark.freeze = .8; }
+  drawMark();
+}
+$('mkbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitMark(); });
+
 // ---- 橋の設計台 ----
 export function design(S, span, depth) {
   return new Promise(res => {

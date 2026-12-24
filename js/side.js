@@ -32,7 +32,7 @@ export function side(G) {
   const waters = () => { const f = W.place().flood; f.front = front; f.high = rise; };
 
   // ---- 土地に入ったとき ----
-  function leave() { for (const k in sets) sets[k].g.visible = false; fire.visible = rain.visible = lamp.visible = false; W.dark.night = W.dark.dawn = W.dark.far = 0; audio.rain = audio.roar = 0; document.body.classList.remove('night'); }
+  function leave() { for (const k in sets) sets[k].g.visible = false; fire.visible = rain.visible = lamp.visible = false; W.dark.night = W.dark.dawn = W.dark.far = W.dark.mist = 0; audio.rain = audio.roar = 0; document.body.classList.remove('night'); }
   function enterNight() {
     const S = st(), name = W.area, D = NIGHT[name], o = props(name); for (const k in sets) sets[k].g.visible = k === name; quiet();
     W.dark.night = 1; W.dark.dawn = W.dark.far = 0; rain.visible = lamp.visible = true; audio.rain = 1; document.body.classList.add('night'); W.setSurvey(5, 0, 0, 200, 0, true); burning = lit = swim = 0; fire.visible = false; hold = null; rise = HIGH; warned = false;
