@@ -127,12 +127,12 @@ export function chapter2(G) {
 
   // ---- 人の置き場所 ----
   function place() {
-    const S = G.S, at = (n, x, z, y) => { const c = npc[n]; c.hide = false; c.x = x; c.z = z; c.yaw = c.vy = c.base = y; }; ally.on = S.stage >= 7 && S.stage < 12;
-    if (W.area === 'upper') {
+    const S = G.S, at = (n, x, z, y) => { const c = npc[n]; c.hide = false; c.x = x; c.z = z; c.yaw = c.vy = c.base = y; }; ally.on = (S.stage >= 7 && S.stage < 12) || (S.stage >= 13 && S.stage < 18);
+    if (W.area === 'town') { /* 町の人は chapter3.js が置く */ } else if (W.area === 'upper') {
       for (const n of ['tome', 'lira', 'gen', 'sou']) npc[n].hide = true; at('mio', 28.4, 31, 2.6); at('seki', 13.6, 19.6, -1.2);
       if (S.stage === 11) { at('seki', 14.2, 29.6, -.4); at('gen', 12.2, 31.6, .8); at('sou', 16.8, 29.4, -.6); } if (S.stage >= 12) { at('seki', 11.6, 34.6, 1.2); at('crow', 9.4, 43, .4); }
       if (ally.on) at('crow', P.x + 1.4, P.z + 1, 0);
-    } else { npc.seki.hide = npc.mio.hide = true; for (const n of ['tome', 'lira', 'gen', 'sou']) npc[n].hide = false; if (S.stage === 6) { at('sou', 4.6, 7.8, -.9); at('crow', -1.6, 6.4, .8); } if (ally.on) at('crow', P.x + 1.4, P.z + 1, 0); if (S.stage >= 12) at('crow', 4.4, 7.6, -1); }
+    } else { npc.seki.hide = npc.mio.hide = true; for (const n of ['tome', 'lira', 'gen', 'sou']) npc[n].hide = false; if (S.stage === 6) { at('sou', 4.6, 7.8, -.9); at('crow', -1.6, 6.4, .8); } if (ally.on) at('crow', P.x + 1.4, P.z + 1, 0); if (S.stage >= 12 && !ally.on) at('crow', 4.4, 7.6, -1); }
     set.visible = W.area === 'upper'; if (!mina || !G.boss) endBoss();
   }
   function enterUpper() {

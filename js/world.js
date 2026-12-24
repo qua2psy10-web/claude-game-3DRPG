@@ -57,6 +57,7 @@ export function valleyHeight(x, z) {
 // ---- 測量済みの範囲 (x, z, 半径, 岸: +1 南 / -1 北) ----
 export const survey = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));
 const goals = survey.map(() => 0);
+const blue = () => !!AREAS[area].blue;   // 青図の町
 export function setSurvey(i, x, z, r, side, instant) {
   survey[i].set(x, z, instant ? r : Math.min(survey[i].z, r), side); goals[i] = r;
 }
@@ -76,12 +77,12 @@ export function surveyed(x, z) {
   }
   return s;
 }
-export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 } };
+export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 } };
 const wobbleAt = (x, z, t) => (Math.sin(x * 0.35 + t * 1.1) * Math.cos(z * 0.3 + t * 0.8)) * 0.5 * smooth(4, 14, Math.hypot(x, z + 24));
-export function groundY(x, z) { return height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
+export function groundY(x, z) { return blue() ? height(x, z) : height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
 
 const GLSL = `
-uniform vec4 uS[8]; uniform float uTime;
+uniform vec4 uS[8]; uniform float uTime, uBlue;
 float zcf(float x){ return -10. + 4.*(cos(x*.055)-1.); }
 float surv(vec2 p){ float s=0.;
   for(int i=0;i<8;i++){ vec4 c=uS[i]; if(c.z<=0.) continue;
@@ -89,16 +90,17 @@ float surv(vec2 p){ float s=0.;
     if(c.w!=0.) k*=smoothstep(-1.,1.,(p.y-zcf(p.x))*c.w);
     s=max(s,k); }
   return s; }
-float wob(vec2 p){ return sin(p.x*.35+uTime*1.1)*cos(p.y*.3+uTime*.8)*.5*smoothstep(4.,14.,distance(p,vec2(0.,-24.))); }
+float wob(vec2 p){ return (1.-uBlue)*sin(p.x*.35+uTime*1.1)*cos(p.y*.3+uTime*.8)*.5*smoothstep(4.,14.,distance(p,vec2(0.,-24.))); }
 `;
 // 既存の材質に「未測量なら紙になる」処理を足す
-export function paperize(mat, terrain = false, wet = false) {
+export function paperize(mat, terrain = false, wet = false, live = false) {   // live: 土地がゆるむと伸びる草木
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee;
+    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue;
     sh.vertexShader = 'varying vec3 vW;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING
         wq = instanceMatrix*wq; vec2 anchor = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;
+        ${live ? 'wq = instanceMatrix*vec4(transformed*surv(anchor),1.);' : ''}
       #else
         vec2 anchor = (modelMatrix*wq).xz;
       #endif
@@ -125,15 +127,18 @@ export function paperize(mat, terrain = false, wet = false) {
       float far = 1.-smoothstep(30.,75.,length(vViewPosition));
       pc = mix(pc, vec3(.52,.68,.74), gr*.38*far);
       pc = mix(pc, vec3(.30,.27,.22), max(l1*.42*far, l5*.75)*(1.-smoothstep(.7,2.2,fw)));
-      ` : `pc *= .62 + .42*smoothstep(.03,.5,lum);`}
+      if(uBlue>.5){ vec2 m = vW.xz; vec2 m1 = abs(fract(m+.5)-.5)/max(fwidth(m),vec2(1e-4)), m9 = abs(fract(m/9.+.5)-.5)/max(fwidth(m/9.),vec2(1e-4));   // 青図
+        float a1 = 1.-smoothstep(0.,1.1,min(m1.x,m1.y)), a9 = 1.-smoothstep(.6,2.2,min(m9.x,m9.y)), near = 1.-smoothstep(10.,38.,length(vViewPosition));
+        pc = mix(vec3(.024,.105,.29), vec3(.05,.17,.40), smoothstep(.1,.55,lum)); pc = mix(pc, vec3(.62,.80,1.), max(a1*.22*near, a9*.75*(1.-smoothstep(40.,95.,length(vViewPosition))))); }
+      ` : `pc = uBlue>.5 ? mix(vec3(.035,.13,.34), vec3(.34,.55,.85), smoothstep(.02,.55,lum)) : pc*(.62 + .42*smoothstep(.03,.5,lum));`}
       ${wet ? `vec2 q = vW.xz + vec2(sin(vW.z*.9+uTime)*.35, sin(vW.x*.7-uTime*.8)*.35);   // さざ波
         float rp = sin(q.y*1.7+sin(q.x*.8+uTime*.7)*1.3-uTime*1.4)*sin(q.x*1.1+sin(q.y*.5)*1.6+uTime*.5);
         outgoingLight = mix(outgoingLight, outgoingLight*.82, smoothstep(-.2,-.75,rp)); outgoingLight = mix(outgoingLight, vec3(.86,.96,.95), smoothstep(.78,.86,rp)*.75);` : ''}
       outgoingLight = mix(pc, outgoingLight, smoothstep(.45,.55,sv));
-      ${terrain ? `outgoingLight = mix(outgoingLight, vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9);` : ''}
+      ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9);` : ''}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'paper' + terrain + wet;
+  mat.customProgramCacheKey = () => 'paper' + terrain + wet + live;
   return mat;
 }
 
@@ -152,11 +157,12 @@ export function pathDist(x, z, paths = PATHS) {
 }
 const C = n => new THREE.Color(n);
 const COL = { g1: C('#6f9a3c'), g2: C('#8fb04a'), n1: C('#b08a3a'), n2: C('#8f9a48'), dirt: C('#cda873'), rock: C('#85796a'), rock2: C('#a3937c'), bed: C('#6d7466') };
+export const WEST = [[[-38, 32], [-45, 29.5], [-50, 25]]];   // 川下へ下りる西の道
 function valleyColor(x, z, out) {
   const n = fbm(x * 0.12 + 3, z * 0.12), south = z > zc(x);
   out.copy(south ? COL.g1 : COL.n1).lerp(south ? COL.g2 : COL.n2, smooth(0.3, 0.7, n));
   const e = 0.6, sl = Math.hypot(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)) / (2 * e);
-  out.lerp(COL.dirt, 1 - smooth(0.9, 1.7, pathDist(x, z)));
+  out.lerp(COL.dirt, 1 - smooth(0.9, 1.7, Math.min(pathDist(x, z), pathDist(x, z, WEST))));
   out.lerp(n > 0.5 ? COL.rock : COL.rock2, smooth(0.75, 1.3, sl));
   if (height(x, z) < -DEPTH + 3) out.lerp(COL.bed, 0.7);
   return out;
@@ -249,6 +255,7 @@ function buildValley(scene) {
     const x = (R() - .5) * 128, z = (R() - .5) * 138; if (Math.abs(z - zc(x)) < HALF + .6 || pathDist(x, z) < 1.5) continue;
     (R() < .13 ? spots.flower : spots.tuft).push({ x, z, s: .7 + R() * .8, y: R() * 6 });
   }
+  const free = o => pathDist(o.x, o.z, WEST) > 2.1; for (const k in spots) spots[k] = spots[k].filter(free); { const keep = colliders.filter(free); colliders.length = 0; colliders.push(...keep); }
   plant(scene, { conifer, broad, maple, sakura, rock, tuft, flower }, spots, mat, ['tuft', 'flower']);
 
   const put = (g, x, z, ry, r) => { const m = new THREE.Mesh(g, mat); m.position.set(x, height(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); if (r) colliders.push({ x, z, r }); return m; };
@@ -284,7 +291,7 @@ const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
   if (built[area]) { built[area].group.visible = false; built[area].colliders = [...colliders]; }
-  area = name; colliders.length = 0;
+  area = name; colliders.length = 0; uniforms.uBlue.value = blue() ? 1 : 0;
   if (!built[name]) { const group = new THREE.Group(); scene.add(group); built[name] = { group, ...AREAS[name].build(group) }; }
   else colliders.push(...built[name].colliders);
   built[name].group.visible = true; return built[name];
@@ -305,11 +312,11 @@ export function buildWorld(scene) {
   scene.add(clouds);
 
   const skyA = [C('#ece8dc'), C('#dbe9e6')], skyB = [C('#dcdccf'), C('#6fb1cf')];
-  let mood = 0;
+  const inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, ink = 0;
   return {
-    update(dt, target, p) {
-      uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5);
-      sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood);
+    update(dt, target, p, inked = 0) {   // inked: 青図の空
+      uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); ink += (inked - ink) * Math.min(1, dt * (blue() ? .8 : 9));
+      sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, ink); sky.material.uniforms.b.value.lerp(inkB, ink);
       scene.fog.color.copy(sky.material.uniforms.a.value); sky.position.set(p.x, 0, p.z); clouds.position.set(p.x * .8, 0, p.z * .8); clouds.rotation.y += dt * .004;
       built[area].update?.(uniforms.uTime.value, dt);
     },
@@ -320,6 +327,7 @@ export function buildWorld(scene) {
 const MP = 300, mapBases = {};
 export const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = MP;
 export const toMap = (x, z) => [(x / SIZE + .5) * MP, (z / SIZE + .5) * MP];
+export const blank = () => blue() ? '#2b5b92' : '#f7f5ed';
 export function drawMap() {
   const g = mapCanvas.getContext('2d');
   let mapBase = mapBases[area];
@@ -337,6 +345,7 @@ export function drawMap() {
   for (let j = 0; j < MP; j++) for (let i = 0; i < MP; i++) {
     const k = j * MP + i, s = surveyed((i / MP - .5) * SIZE, (j / MP - .5) * SIZE), o = k * 4;
     if (s > .5) { const f = B.line[k] === 2 ? .7 : B.line[k] ? .9 : 1; d[o] = B.col[k * 3] * f; d[o + 1] = B.col[k * 3 + 1] * f; d[o + 2] = B.col[k * 3 + 2] * f; }
+    else if (blue()) { const e = s > .08, gd = i % 16 === 0 || j % 16 === 0; d[o] = e ? 240 : gd ? 110 : 43; d[o + 1] = e ? 200 : gd ? 150 : 91; d[o + 2] = e ? 110 : gd ? 195 : 146; }
     else { const e = s > .08, gd = i % 12 === 0 || j % 12 === 0; d[o] = e ? 200 : gd ? 222 : 247; d[o + 1] = e ? 60 : gd ? 233 : 245; d[o + 2] = e ? 40 : gd ? 234 : 237; }
     d[o + 3] = 255;
   }

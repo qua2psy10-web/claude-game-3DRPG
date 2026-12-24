@@ -87,6 +87,31 @@ export function hitRod() {
 }
 $('rodbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitRod(); });
 
+// ---- 杭を抜く: いちばん傾いた瞬間に押すと、よくゆるむ ----
+export const tug = { on: false, t: 0, lean: 0, loose: 0, n: 0, freeze: 0, done: null };
+export function startTug(name) {
+  Object.assign(tug, { on: true, t: Math.random() * 6, loose: 0, n: 0, freeze: 0 });
+  $('tugname').textContent = name; $('treads').replaceChildren(el('li', '', 'ゆるみ 0%'), el('li', '', '0回')); $('tug').hidden = false; $('tugbtn').focus({ preventScroll: true });
+  return new Promise(r => tug.done = r);
+}
+function drawTug() {
+  const c = $('tugcv'), g = c.getContext('2d'), W = c.width, H = c.height, gy = H * .72, a = tug.lean * (.2 + tug.loose * .3), q = tug.lean ** 2; g.fillStyle = '#234f82'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(214,232,255,.22)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 40) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 0; y <= H; y += 40) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+  for (const s of [-1, 1]) { g.strokeStyle = q > .7 && Math.sign(tug.lean) === s ? '#ffd45e' : 'rgba(255,212,94,.4)'; g.lineWidth = 20; g.beginPath(); g.arc(W / 2, gy, 236, -Math.PI / 2 + s * ((.2 + tug.loose * .3) * .82), -Math.PI / 2 + s * ((.2 + tug.loose * .3) * 1.05 + .06), s < 0); g.stroke(); }
+  g.save(); g.translate(W / 2, gy + tug.loose * -14); g.rotate(a); g.fillStyle = '#a27c54'; g.fillRect(-34, -210, 68, 300); g.fillStyle = '#d5301f'; g.fillRect(-36, -210, 72, 58); g.fillStyle = '#4a4a4a'; g.fillRect(-36, -66, 72, 14); g.fillStyle = '#7d5c3b'; g.fillRect(14, -152, 20, 86); g.fillRect(14, -52, 20, 142); g.restore();
+  g.fillStyle = '#7fae48'; g.fillRect(0, gy, W / 2 - 46 - tug.loose * 26, H); g.fillRect(W / 2 + 46 + tug.loose * 26, gy, W, H); g.fillStyle = '#7a5a3c'; g.fillRect(0, gy + 18, W / 2 - 46 - tug.loose * 20, H); g.fillRect(W / 2 + 46 + tug.loose * 20, gy + 18, W, H); g.fillStyle = '#5b4029'; g.fillRect(0, H - 26, W, 26);
+}
+export function tickTug(dt) {
+  if (!tug.on) return;
+  if (tug.freeze > 0) { tug.freeze -= dt; if (tug.freeze <= 0 && tug.loose >= 1) { tug.on = false; $('tug').hidden = true; tug.done(tug.n); } return; }
+  tug.t += dt * (2 + tug.loose * 1.1); tug.lean = Math.sin(tug.t) * .92 + Math.sin(tug.t * .47 + 1) * .08; drawTug();
+}
+export function hitTug() {
+  if (!tug.on || tug.freeze > 0) return; const q = tug.lean ** 2, [a, b] = $('treads').children; tug.loose = Math.min(1, tug.loose + .04 + q * .38); tug.n++;
+  a.textContent = `ゆるみ ${Math.round(tug.loose * 100)}%`; b.textContent = `${tug.n}回`; a.className = q > .7 ? 'g' : q > .35 ? 'm' : 'b'; sfx(q > .7 ? 'good' : 'build'); tug.freeze = .3; drawTug();
+}
+$('tugbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitTug(); });
+
 // ---- 橋の設計台 ----
 export function design(S, span, depth) {
   return new Promise(res => {

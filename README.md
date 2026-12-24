@@ -1,6 +1,6 @@
 # 白地図の測量士
 
-歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章と、続きの第二章「水の分かれ目」を収録している。
+歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で完結する。
 
 ## 遊び方
 
@@ -24,9 +24,10 @@
 |---|---|
 | 第一章の台詞、橋の説明、結末の文章 | `js/story.js` |
 | 第二章の台詞、水の分け方、木札、結末の文章 | `js/story2.js` |
-| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js` |
-| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js` |
-| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js` |
+| 第三章の台詞、境の決め方、刻印、結末の文章 | `js/story3.js` |
+| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js` |
+| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js` |
+| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js` |
 | 会話、測量、野帳などの画面 | `js/ui.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
 
@@ -36,9 +37,11 @@
 npx serve .                                      # 手元で動かす
 node tools/playthrough.mjs arch gate             # 自動の通しプレイ検査
 node tools/playthrough.mjs ch2 ento open          # 第二章だけの検査
+node tools/playthrough.mjs ch3 haba open           # 第三章の前半(三か所の杭を抜くまで)
+node tools/playthrough.mjs ch3b haba open          # 第三章の後半(主との戦いから結末まで)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
 
-検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`。Playwright が必要。
+検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。Playwright が必要。
 
 3D描画には [Three.js](https://threejs.org/) r180(MITライセンス)を `vendor` に同梱して使っている。
