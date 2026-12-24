@@ -137,6 +137,7 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
         outgoingLight = mix(outgoingLight, outgoingLight*.82, smoothstep(-.2,-.75,rp)); outgoingLight = mix(outgoingLight, vec3(.86,.96,.95)*(1.-uNight*.8), smoothstep(.78,.86,rp)*.75);` : ''}
       ${sea ? `if(vH>6.) discard; float dp = vW.y-vH; pc = mix(vec3(.50,.71,.82), vec3(.86,.94,.96), smoothstep(.78,.86,rp)*.8); outgoingLight = mix(outgoingLight*1.12, outgoingLight*.8, smoothstep(.4,3.5,dp)); diffuseColor.a = mix(.42,.9,smoothstep(.05,1.5,dp));   // 浅い所は透け、波打ち際は白く泡立つ
         float ed = 1.-smoothstep(.0,.16+.07*sin(uTime*1.6+vW.x*.6+sin(vW.z*.7)*1.5),dp); outgoingLight = mix(outgoingLight, vec3(.96,.99,.98), ed*.85); pc = mix(pc, vec3(.98), ed*.85); diffuseColor.a = max(diffuseColor.a, ed*.85); outgoingLight *= mix(vec3(1.), vec3(.42,.5,.66), uNight*uNight);` : ''}
+      pc *= mix(vec3(1.), vec3(.24,.32,.50), uNight*uNight);   // 夜は、測っていない紙も暗い
       outgoingLight = mix(pc, outgoingLight, smoothstep(.45,.55,sv));
       ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9);` : ''}
       #include <opaque_fragment>`);
@@ -290,7 +291,7 @@ function buildValley(scene) {
 AREAS.valley = { height: valleyHeight, color: valleyColor, build: buildValley };
 
 // ---- 土地の出入り。一度作った土地は取っておく ----
-export const dark = { night: 0, dawn: 0, far: 0, mist: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面
+export const dark = { night: 0, dawn: 0, far: 0, mist: 0, moon: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面、moon は月明かり
 const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
