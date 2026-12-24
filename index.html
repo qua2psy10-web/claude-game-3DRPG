@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>白地図の測量士</title>
-<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架ける。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
+<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架け、上流で水の分け方を決める。二つの章がある。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -19,7 +19,7 @@
     <div id="mats"></div>
   </section>
   <button id="mini" aria-label="野帳を開く"><canvas id="minicv" width="220" height="220"></canvas><span>野帳</span></button>
-  <div id="boss" hidden><b>クロウ</b><div><i></i></div></div>
+  <div id="boss" hidden><b id="bname">クロウ</b><div><i></i></div></div>
   <button id="act" hidden></button>
   <div id="btns">
     <button id="bEat"><b>食</b><small>むすび <span id="mu">0</span></small></button>
@@ -48,11 +48,18 @@
 <div id="talk" hidden><div id="face"></div><div><b id="who"></b><p id="line"></p></div><span class="nx" aria-hidden="true">▼</span></div>
 <div id="ask" hidden></div>
 
-<div id="level" hidden>
+<div id="level" class="inst" hidden>
   <h2>水平をとる<small id="lvname"></small></h2>
   <div id="tube"><i id="bubble"></i></div>
   <p>泡が中央に来たら押す。3回の平均が精度になる。</p>
   <ul id="reads"></ul><button id="lvbtn">読む</button>
+</div>
+
+<div id="rod" class="inst" hidden>
+  <h2>標尺を読む<small id="rodname"></small></h2>
+  <canvas id="rodcv" width="840" height="400"></canvas>
+  <p>標尺が揺れる。読みが最小になった瞬間に押す。</p>
+  <ul id="rreads"></ul><button id="rodbtn">読む</button>
 </div>
 
 <div id="design" class="sheet" hidden>
@@ -70,7 +77,7 @@
 </div>
 
 <div id="end" hidden><div>
-  <p id="ec">第一章 おわり</p><h2 id="et"></h2><p id="ep"></p><dl id="es"></dl>
+  <p id="ec">第一章 おわり</p><h2 id="et"></h2><p id="ep"></p><p id="ex" hidden></p><dl id="es"></dl>
   <button id="goon">この土地を歩く</button><button id="again" class="sub">はじめからやり直す</button>
 </div></div>
 <div id="fade" class="on"></div>

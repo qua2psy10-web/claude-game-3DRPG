@@ -1,17 +1,17 @@
 // 人物・敵・橋・小物の形
 import * as THREE from '../vendor/three.module.min.js';
 import { part, merge } from './geo.js';
-import { HALF, DEPTH, height } from './world.js';
+import { HALF, DEPTH, valleyHeight as height } from './world.js';
 
 const grad = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 200, 200, 200, 255, 255, 255, 255, 255]), 3, 1);
 grad.magFilter = grad.minFilter = THREE.NearestFilter; grad.needsUpdate = true;
 export const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
-const ink = new THREE.MeshBasicMaterial({ color: '#2a2620', side: THREE.BackSide });
+export const ink = new THREE.MeshBasicMaterial({ color: '#2a2620', side: THREE.BackSide });
 ink.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal)*.022;'); };
 
-const sph = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n);
-const tor = (r, t, arc = 6.3) => new THREE.TorusGeometry(r, t, 6, 18, arc);
+export const sph = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
+export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n);
+export const tor = (r, t, arc = 6.3) => new THREE.TorusGeometry(r, t, 6, 18, arc);
 export function mk(list, p = [0, 0, 0], mat = toon) {
   const g = merge(list), m = new THREE.Mesh(g, mat); m.castShadow = true;
   if (mat === toon) m.add(new THREE.Mesh(g, ink));
@@ -112,7 +112,7 @@ export function makeKiri() {
 }
 
 const lam = new THREE.MeshLambertMaterial({ vertexColors: true });
-const solid = (list, p, cast = true) => { const m = new THREE.Mesh(merge(list, true), lam); m.position.set(...p); m.castShadow = cast; m.receiveShadow = true; return m; };
+export const solid = (list, p, cast = true) => { const m = new THREE.Mesh(merge(list, true), lam); m.position.set(...p); m.castShadow = cast; m.receiveShadow = true; return m; };
 export function makeItem(kind) {
   const g = new THREE.Group();
   if (kind === 'wood') g.add(solid([0, 1, 2].map(i => part(cyl(.12, .12, 1.1, 7), i % 2 ? '#b57f4b' : '#9a6a3d', { p: [i === 2 ? 0 : (i - .5) * .26, i === 2 ? .34 : .13, 0], r: [1.57, 0, 0] })), [0, 0, 0]));
