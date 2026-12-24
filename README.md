@@ -1,6 +1,6 @@
 # 白地図の測量士
 
-歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で完結する。本編を終えると、外伝「七月二日の使い」が遊べる。
+歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」まで入っていて、第一部を遊んでいなくてもタイトル画面から始められる。
 
 ## 遊び方
 
@@ -26,9 +26,10 @@
 | 第二章の台詞、水の分け方、木札、結末の文章 | `js/story2.js` |
 | 第三章の台詞、境の決め方、刻印、結末の文章 | `js/story3.js` |
 | 外伝の台詞、助ける人、選択、結末の文章 | `js/story4.js` |
-| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js` |
-| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js` |
-| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ) |
+| 第二部の台詞、橋のつなぎ方、水の印、結末の文章 | `js/story5.js` |
+| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ) |
+| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` |
+| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` |
 | 会話、測量、野帳などの画面 | `js/ui.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
 
@@ -41,9 +42,12 @@ node tools/playthrough.mjs ch2 ento open          # 第二章だけの検査
 node tools/playthrough.mjs ch3 haba open           # 第三章の前半(三か所の杭を抜くまで)
 node tools/playthrough.mjs ch3b haba open          # 第三章の後半(主との戦いから結末まで)
 node tools/sideplay.mjs mix meet                   # 外伝の検査
+node tools/seaplay.mjs dan boat                   # 第二部の検査(はじまりから最初の点まで)
+node tools/seaplay.mjs dan boss                   # 第二部の検査(主との戦い)
+node tools/seaplay.mjs dan last                   # 第二部の検査(残りの点から結末まで)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
 
-検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。Playwright が必要。
+検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。Playwright が必要。
 
 3D描画には [Three.js](https://threejs.org/) r180(MITライセンス)を `vendor` に同梱して使っている。
