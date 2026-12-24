@@ -10,25 +10,27 @@ import { chapter3, SPAWN3, PLEDGE } from './chapter3.js';
 import { N as TOWN, townDeck, inCanal } from './town.js';
 import { side } from './side.js';
 import { NIGHT } from './night.js';
+import { sea1, SPAWN5 } from './sea1.js';
+import { PORT } from './port.js';
 import { makeLantern } from './models4.js';
 import { audio, startAudio, setMute, sfx } from './audio.js';
 import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tug, tickTug, hitTug, tapTalk, design } from './ui.js';
 
-const KEY = 'hakuchizu-save-1', DEBUG = location.hash === '#debug';
+const KEY = 'hakuchizu-save-1', KEY2 = 'hakuchizu-save-2', DEBUG = location.hash === '#debug';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null });
-let S = fresh(), mode = 'title';
-const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 9e9];
-const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0);
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, deck: false });
+let S = fresh(), mode = 'title', slot = KEY;   // slot: 記録の置き場所。第二部だけを遊ぶ人は KEY2
+const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 2490, 2900, 3350, 3840, 4370, 4940, 9e9];
+const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0);
 const maxFood = () => S.share === 'ban' ? 5 : 3;
-const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0);
-const speed = () => 5.6 * (S.bridge === 'rope' ? 1.15 : 1);
-const readSave = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return d?.v === 1 ? { ...fresh(), ...d } : null; } catch { return null; } };
-function save() { if (mode === 'title' || boss) return; S.x = P.x; S.z = P.z; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できない環境でも遊べる */ } }
+const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0) + (S.sea?.joint === 'dan' ? 5 : 0);
+const speed = () => 5.6 * (S.bridge === 'rope' ? 1.15 : 1) * (S.sea?.joint === 'saka' ? 1.1 : 1);
+const readSave = (k = KEY) => { try { const d = JSON.parse(localStorage.getItem(k)); return d?.v === 1 ? { ...fresh(), ...d } : null; } catch { return null; } };
+function save() { if (mode === 'title' || boss) return; S.x = P.x; S.z = P.z; S.deck = W.area === 'port' && P.y > 1.9 && five.deckAt(P.x, P.z) != null; try { localStorage.setItem(slot, JSON.stringify(S)); } catch { /* 保存できない環境でも遊べる */ } }
 
 // ---- 描画の準備 ----
 let renderer;
@@ -95,8 +97,9 @@ function num(x, y, z, text, cls = '') {
 const night = () => !!W.AREAS[W.area].night;
 const inGorge = (x, z) => Math.abs(z - W.zc(x)) < HALF + .15;
 const onDeck = (x, z) => bridge && W.area === 'valley' && Math.abs(x) < 1.9 && Math.abs(z - BZ) <= HALF + .25;
-function floorY(x, z) { if (night()) return four.floor(x, z) ?? W.groundY(x, z); if (W.area === 'town') return townDeck(x, z) ?? W.groundY(x, z); if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
+function floorY(x, z, e) { if (W.area === 'port') return five.floor(x, z, e); if (night()) return four.floor(x, z) ?? W.groundY(x, z); if (W.area === 'town') return townDeck(x, z) ?? W.groundY(x, z); if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
 function moveTo(e, nx, nz, r, isHero) {
+  if (W.area === 'port') return five.move(e, nx, nz, r, isHero);
   if (night()) { for (const c of W.colliders) { const dx = nx - c.x, dz = nz - c.z, R = c.r + r, d = hyp(dx, dz) || .01; if (d < R) { nx = c.x + dx / d * R; nz = c.z + dz / d * R; } } [e.x, e.z] = W.AREAS[W.area].clamp(nx, nz); return; }
   const upper = W.area === 'upper', isTown = W.area === 'town', was = !upper && !isTown && inGorge(e.x, e.z);
   if (upper || isTown) {   // 深い水と高い段差には入れない
@@ -116,7 +119,7 @@ function moveTo(e, nx, nz, r, isHero) {
 // ---- 敵 ----
 const SPAWN = [['y', 17, 41], ['y', 29, 43], ['y', 33, 52], ['y', -22, 38], ['y', -30, 22], ['y', 20, 14], ['k', 30, 18], ['k', 14, 53], ['y', -5, -27.5, 1], ['y', 6, -27, 1]];
 const foes = []; let boss = null;
-const ch = () => W.area === 'town' ? three : two, calmed = () => S.stage >= (W.area === 'town' ? 17 : 11);   // いまいる土地の章と、敵が静まったか
+const ch = () => W.area === 'port' ? five : W.area === 'town' ? three : two, calmed = () => W.area === 'port' ? five.calm() : S.stage >= (W.area === 'town' ? 17 : 11);   // いまいる土地の章と、敵が静まったか
 function addFoe(kind, x, z, north) {
   const m = kind === 'y' ? M.makeYuragi() : kind === 'k' ? M.makeKiri() : ch().makeFoe(kind); scene.add(m.group);
   const f = { kind, m, x, z, hx: x, hz: z, north: !!north, yaw: Math.random() * 6, st: 'idle', t: Math.random() * 3, r: m.r, max: kind === 'y' ? 18 : 40, y: 0, lift: 0, hitT: 0 };
@@ -142,6 +145,7 @@ function foeStep(f, dt) {
   const safe = W.surveyed(P.x, P.z) > .5, y = kind !== 'k', see = y ? 11 : 14, big = W.area === 'town' ? 6 : up ? 4 : 0;
   if (kind === 'w') [nx, nz, sx, sy] = two.stepSaka(f, dt, d, active, safe);
   else if (kind === 'r') [nx, nz, sx, sy] = three.stepNawa(f, dt, d, active, safe);
+  else if (kind === 'c' || kind === 'j') [nx, nz, sx, sy] = five.stepFoe(f, dt, d, active, safe);
   else switch (f.st) {
     case 'idle': if (f.t <= 0) { f.t = 2 + Math.random() * 3; f.wy = hyp(f.x - f.hx, f.z - f.hz) > 5 ? Math.atan2(f.hx - f.x, f.hz - f.z) : Math.random() * 6.28; }
       f.yaw += wrap((f.wy ?? 0) - f.yaw) * dt * 2; if (f.t > 1.4) { nx += Math.sin(f.yaw) * dt * .8; nz += Math.cos(f.yaw) * dt * .8; }
@@ -166,7 +170,7 @@ function foeStep(f, dt) {
 }
 // クロウ(一騎打ち)
 function bossStep(b, dt) {
-  if (b.kind === 'mina') return two.stepBoss(b, dt); if (b.kind === 'yosu') return three.stepBoss(b, dt);
+  if (b.kind === 'mina') return two.stepBoss(b, dt); if (b.kind === 'yosu') return three.stepBoss(b, dt); if (b.kind === 'shio') return five.stepBoss(b, dt);
   const h = npc.crow.h, d = hyp(P.x - b.x, P.z - b.z), hard = b.hp < b.max * .55; b.t -= dt; b.hitT = Math.max(0, b.hitT - dt); let nx = b.x, nz = b.z, v = 0; b.lift = 0; let arm = -.4;
   if (mode === 'play') switch (b.st) {
     case 'stalk': facing(b, dt, 5); v = d > 4.2 ? 3.6 : 0; if (d < 3 && b.t > .3) v = -2; nx += Math.sin(b.yaw) * v * dt; nz += Math.cos(b.yaw) * v * dt;
@@ -199,7 +203,7 @@ function connect() {
     const weak = f.st === 'tired' || f.st === 'open', dmg = Math.round(atk() * (P.combo === 2 ? 1.6 : 1) * (weak ? 1.8 : f === boss ? .6 : 1) * (.92 + Math.random() * .16));
     f.hp -= dmg; f.hitT = .12; any = weak ? 2 : any || 1; num(f.x, f.y + 1.6, f.z, dmg, weak ? 'c' : ''); burst(f.x, f.y + .9, f.z, weak ? '#ffd45e' : '#fffdf2', weak ? 12 : 6);
     if (f !== boss) { f.kx = dx / (d || 1) * 7; f.kz = dz / (d || 1) * 7; if (f.st === 'chase' || f.st === 'idle' || (f.kind !== 'k' && P.combo === 2 && f.st === 'wind')) { f.st = 'stun'; f.t = .3; } if (f.hp <= 0) defeat(f); }
-    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else winBoss(); break; }
+    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else if (f.kind === 'shio') five.winBoss(); else winBoss(); break; }
   }
   if (any) { sfx(any === 2 ? 'crit' : 'hit'); stopT = any === 2 ? .07 : .035; shake = Math.max(shake, any === 2 ? .22 : .1); }
 }
@@ -248,6 +252,7 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; }); addEvent
 function near() {
   if (mode !== 'play' || (boss && boss.kind === 'crow')) return null; const D = (x, z) => hyp(P.x - x, P.z - z); let best = null, bd = 99; const add = (d, r, label, fn) => { if (d < r && d < bd) { bd = d; best = { label, fn }; } };
   if (four.on()) { four.near(add, D); return best; }
+  five.near(add, D); if (W.area === 'port') return best;
   if (S.stage >= 7 && W.area !== 'town') two.near(add, D); if (S.stage >= 13) three.near(add, D); if (boss) return best;
   for (const k in npc) if (!npc[k].hide && !(k === 'crow' && two.ally.on)) add(D(npc[k].x, npc[k].z), 2.3, '話す', () => talkTo(k));
   if (S.stage === 1) for (const k in W.POINTS) if (S.pts[k] == null) add(D(W.POINTS[k].x, W.POINTS[k].z), 2.4, 'ここを測る', () => surveyAt(k));
@@ -258,14 +263,14 @@ let current = null; const doAct = () => { const a = current; if (a && mode === '
 async function act(fn) { mode = 'talk'; $('act').hidden = true; clearMove(); try { await fn(); } finally { cut = null; document.body.classList.remove('cut'); mode = 'play'; save(); } }
 const clearMove = () => { stick.id = null; stick.x = stick.y = 0; $('stick').classList.remove('on'); P.kx = P.kz = 0; P.swing = 0; };
 let cut = null;
-function lookAtNpc(n) { const a = Math.atan2(P.x - n.x, P.z - n.z); n.yaw = a; P.yaw = a + Math.PI; const mx = (P.x + n.x) / 2, mz = (P.z + n.z) / 2, s = a + Math.PI / 2 - .55, y = floorY(mx, mz), k = cam.aspect < 1 ? 5.2 : 4.1; setCut(mx + Math.sin(s) * k, y + 1.9, mz + Math.cos(s) * k, mx, y + (cam.aspect < 1 ? .55 : .8), mz); }
+function lookAtNpc(n) { const a = Math.atan2(P.x - n.x, P.z - n.z); n.yaw = a; P.yaw = a + Math.PI; const mx = (P.x + n.x) / 2, mz = (P.z + n.z) / 2, s = a + Math.PI / 2 - .55, y = floorY(mx, mz, P), k = cam.aspect < 1 ? 5.2 : 4.1; setCut(mx + Math.sin(s) * k, y + 1.9, mz + Math.cos(s) * k, mx, y + (cam.aspect < 1 ? .55 : .8), mz); }
 const setCut = (x, y, z, lx, ly, lz, snap) => { cut = { p: new THREE.Vector3(x, Math.max(y, W.height(x, z) + .6), z), l: new THREE.Vector3(lx, ly, lz), snap }; document.body.classList.add('cut'); };
 const rest = () => { if (S.hp < maxHp()) { S.hp = maxHp(); toast('火にあたって体力が戻った'); sfx('ok'); } if (S.stage >= 1 && S.food < maxFood()) { S.food = maxFood(); toast('体力が戻り、むすびを三つもらった'); } };
 function talkTo(k) {
   const n = npc[k];
   return act(async () => {
     lookAtNpc(n); const st = S.stage;
-    if (await four.talk(k)) return; if (st >= 12 && await three.talk(k)) return; if (st >= 6 && await two.talk(k)) return;
+    if (await four.talk(k)) return; if (await five.talk(k)) return; if (st >= 12 && await three.talk(k)) return; if (st >= 6 && await two.talk(k)) return;
     if (k === 'tome') {
       if (st === 0) { await say(T.tome0); S.stage = 1; S.food = 3; toast('三つの点を測りに行こう'); }
       else if (st === 2) { await say(T.tome2); S.stage = 3; toast('橋の材料を集めて、たもとへ'); }
@@ -321,16 +326,16 @@ function meetCrow() {
   });
 }
 const bossBar = on => { $('boss').hidden = !on; if (on) $('bname').textContent = boss.name; };
-function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
+function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); if (kind === 'shio') return five.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
 function winBoss() {
   endBoss(); S.stage = 5; stopT = .25; sfx('crit');
   return act(async () => { await wait(ui.fast ? 1 : 500); lookAtNpc(npc.crow); await say(T.crow2); await fade(true); placePeople(); W.setSurvey(6, 0, -46, 21, -1, true); W.drawMap(); await fade(false); gain(80); toast('里のソウに会いに行こう'); });
 }
 function fallDown() {
-  if (mode !== 'play') return; const wasBoss = !!boss, up = W.area !== 'valley', inTown = W.area === 'town'; if (boss) endBoss(); two.clearFx(); three.clearFx();
+  if (mode !== 'play') return; const wasBoss = !!boss, up = W.area !== 'valley', inTown = W.area === 'town'; if (boss) endBoss(); two.clearFx(); three.clearFx(); five.clearFx();
   return act(async () => {
-    await fade(true); S.hp = maxHp(); S.food = Math.max(S.food, S.stage >= 1 ? 2 : 0); if (up) { [P.x, P.z] = inTown ? wasBoss ? [22, -10] : [6, 21] : wasBoss ? [12, -33] : [19, 21]; if (two.ally.on) { npc.crow.x = P.x + 1.5; npc.crow.z = P.z + 1; } } else if (wasBoss) { npc.crow.x = 0; npc.crow.z = -38; P.x = 0; P.z = -24; P.yaw = Math.PI; view.yaw = 0; } else { P.x = W.FIRE.x + 2; P.z = W.FIRE.z + 1.5; }
-    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); if (inTown) { for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } placeAll(); } cut = null; await fade(false); await say(up ? T.down.slice(0, 1) : T.down);
+    await fade(true); S.hp = maxHp(); S.food = Math.max(S.food, S.stage >= 1 ? 2 : 0); if (up) { [P.x, P.z] = W.area === 'port' ? five.respawn(wasBoss) : inTown ? wasBoss ? [22, -10] : [6, 21] : wasBoss ? [12, -33] : [19, 21]; if (two.ally.on) { npc.crow.x = P.x + 1.5; npc.crow.z = P.z + 1; } } else if (wasBoss) { npc.crow.x = 0; npc.crow.z = -38; P.x = 0; P.z = -24; P.yaw = Math.PI; view.yaw = 0; } else { P.x = W.FIRE.x + 2; P.z = W.FIRE.z + 1.5; }
+    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); P.y = W.height(P.x, P.z); if (inTown || W.area === 'port') { for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } placeAll(); } cut = null; await fade(false); await say(up ? T.down.slice(0, 1) : T.down);
   });
 }
 async function decide() {
@@ -357,15 +362,16 @@ const record = () => [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['
 
 // ---- 土地の移動 ----
 function enterArea(name) {
-  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = { valley: 0, upper: 1, town: 2 }[name] ?? 3;
-  while (foes.length) scene.remove(foes.pop().m.group); clearTele(null); ring.visible = lane.visible = false; two.clearFx(); three.clearFx();
-  if (night()) { valleyOnly.visible = false; two.place(); three.place(); four.enterNight(); return; } four.leave();
+  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = { valley: 0, upper: 1, town: 2, port: 4 }[name] ?? 3;
+  while (foes.length) scene.remove(foes.pop().m.group); clearTele(null); ring.visible = lane.visible = false; two.clearFx(); three.clearFx(); five.clearFx(); P.y = 0;
+  if (night()) { valleyOnly.visible = false; two.place(); three.place(); five.place(); four.enterNight(); return; } four.leave();
+  if (name === 'port') { valleyOnly.visible = false; two.place(); three.place(); four.place(); five.enterPort(); five.place(); P.y = S.deck && five.deckAt(P.x, P.z) != null ? 3.2 : W.height(P.x, P.z); if (!five.calm()) for (const [k, x, z] of SPAWN5) addFoe(k, x, z); W.drawMap(); return; }
   if (name === 'valley') { valleySurvey(); for (const [k, x, z, n] of SPAWN) if (n ? S.stage <= 4 : S.stage < 2) addFoe(k, x, z, n); placePeople(); }
   else if (name === 'town') { three.enterTown(); if (S.stage < 17) for (const [k, x, z] of SPAWN3) addFoe(k, x, z); }
   else { two.enterUpper(); if (S.stage < 11) for (const [k, x, z] of SPAWN2) addFoe(k, x, z); }
-  if (name !== 'valley') two.place(); else npc.seki.hide = npc.mio.hide = true; three.place(); four.place(); W.drawMap();
+  if (name !== 'valley') two.place(); else npc.seki.hide = npc.mio.hide = true; three.place(); four.place(); five.place(); W.drawMap();
 }
-const placeAll = () => { if (W.area === 'valley') placePeople(); else two.place(); three.place(); four.place(); };
+const placeAll = () => { if (W.area === 'valley') placePeople(); else two.place(); three.place(); four.place(); five.place(); };
 async function travel(name, x, z, yaw) { await fade(true); P.x = x; P.z = z; P.yaw = yaw; view.yaw = yaw - Math.PI; await wait(30); enterArea(name); cut = null; camInit = false; document.body.classList.remove('cut'); update(.02); await fade(false); }
 
 // 進行に合わせて人を置く
@@ -389,7 +395,7 @@ function valleySurvey() {
 // ---- 画面の情報 ----
 function goal() {
   const D = (x, z) => hyp(P.x - x, P.z - z);
-  if (S.stage >= 18) return four.goal();
+  if (S.stage >= 18) return four.on() ? four.goal() : five.goal();
   if (S.stage === 0) return ['橋の跡でトメと話す', npc.tome.x, npc.tome.z];
   if (S.stage === 1) { const l = Object.keys(W.POINTS).filter(k => S.pts[k] == null).map(k => W.POINTS[k]).sort((a, b) => D(a.x, a.z) - D(b.x, b.z)); return [`${l[0].name}を測る(残り${l.length})`, l[0].x, l[0].z]; }
   if (S.stage === 2) return ['トメに知らせる', npc.tome.x, npc.tome.z];
@@ -413,6 +419,7 @@ function hud() {
   }
   $('arrow').style.visibility = d > 3 ? '' : 'hidden'; if (d) { const dx = gx - P.x, dz = gz - P.z, c = Math.cos(view.yaw), s = Math.sin(view.yaw); $('arrow').style.transform = `rotate(${Math.atan2(dx * c - dz * s, -(dx * s + dz * c))}rad)`; }
   const a0 = near(); if (night()) { four.hud(); setAct(a0); return; }
+  if (W.area === 'port') five.hud();
   const N = 220, k = N / 62, [mx, my] = W.toMap(P.x, P.z), q = W.mapCanvas.width / W.SIZE; mini.fillStyle = W.blank(); mini.fillRect(0, 0, N, N); mini.save(); mini.translate(N / 2, N / 2); mini.scale(k / q, k / q); mini.drawImage(W.mapCanvas, -mx, -my); mini.restore();
   const at = (x, z) => [N / 2 + (x - P.x) * k, N / 2 + (z - P.z) * k]; if (bridge && W.area === 'valley') { const [a, b] = at(0, BZ); mini.fillStyle = '#74502f'; mini.fillRect(a - 6, b - HALF * k, 12, HALF * 2 * k); }
   for (const n in npc) if (!npc[n].hide) pin(mini, ...at(npc[n].x, npc[n].z), '#e0bd62', 7); foes.forEach(f => { if (f.st !== 'dead' && hyp(f.x - P.x, f.z - P.z) < 24) pin(mini, ...at(f.x, f.z), '#fff', 5); });
@@ -428,15 +435,16 @@ function openBook() {
   const q = W.mapCanvas.width / W.SIZE, w = 140 * q; g.fillStyle = W.blank(); g.fillRect(0, 0, N, N); g.drawImage(W.mapCanvas, W.mapCanvas.width / 2 - w / 2, W.mapCanvas.height / 2 - w / 2 - 2 * q, w, w, 0, 0, N, N);
   const up = W.area !== 'valley', inTown = W.area === 'town'; if (bridge && !up) { const [x, y] = at(0, BZ); g.fillStyle = '#74502f'; g.fillRect(x - 9, y - HALF * N / 140, 18, HALF * 2 * N / 140); }
   g.textAlign = 'center'; g.font = '600 24px "Klee One",sans-serif'; g.lineWidth = 6; g.lineJoin = 'round'; const label = (t, x, y, c = '#26231d') => { g.strokeStyle = '#fffdf5'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-  for (const p of [...two.pins(), ...three.pins()]) { const [x, y] = at(p.x, p.z); pin(g, x, y, p.done ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); if (p.note) label(p.note, x, y + 34, '#a3210f'); }
+  for (const p of [...two.pins(), ...three.pins(), ...five.pins()]) { const [x, y] = at(p.x, p.z); pin(g, x, y, p.done ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); if (p.note) label(p.note, x, y + 34, '#a3210f'); }
   if (S.stage >= 1 && !up) {
     const L = sides(), pr = [['a', 'b', L.ab], ['b', 'c', L.bc], ['c', 'a', L.ca]];
     for (const [i, j, l] of pr) if (S.pts[i] != null && S.pts[j] != null) { const a = at(W.POINTS[i].x, W.POINTS[i].z), b = at(W.POINTS[j].x, W.POINTS[j].z); g.lineWidth = 4; g.strokeStyle = '#d5301f'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.lineWidth = 6; label(l.toFixed(2) + 'm', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8, '#a3210f'); }
     for (const k in W.POINTS) { const p = W.POINTS[k], [x, y] = at(p.x, p.z); pin(g, x, y, S.pts[k] != null ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); }
   }
-  g.lineWidth = 6; if (inTown) { label('千杭', ...at(TOWN.kaname.x, 12)); label('四つ辻', ...at(TOWN.arena.x, TOWN.arena.z)); } else if (up) { label('堰の村', ...at(27, 22)); label('堰', ...at(U.weir.x, 14)); label('水源', ...at(0, -50)); } else label('谷戸村', ...at(0, 33)); if (S.stage >= 5 && !up) label('音無の里', ...at(0, -56)); { const [x, y] = at(P.x, P.z); pin(g, x, y, '#174a39', 11); label(S.name, x, y + 34, '#174a39'); }
+  g.lineWidth = 6; if (W.area === 'port') { label('潮目', ...at(-12, 42)); label('かもめ島', ...at(8, -62)); } else if (inTown) { label('千杭', ...at(TOWN.kaname.x, 12)); label('四つ辻', ...at(TOWN.arena.x, TOWN.arena.z)); } else if (up) { label('堰の村', ...at(27, 22)); label('堰', ...at(U.weir.x, 14)); label('水源', ...at(0, -50)); } else label('谷戸村', ...at(0, 33)); if (S.stage >= 5 && !up) label('音無の里', ...at(0, -56)); { const [x, y] = at(P.x, P.z); pin(g, x, y, '#174a39', 11); label(S.name, x, y + 34, '#174a39'); }
   const n = $('notes'); n.replaceChildren(); const h = t => { const e = document.createElement('h3'); e.textContent = t; n.append(e); }, table = r => { const e = document.createElement('dl'); dl(e, r); n.append(e); };
   h('いまの目的'); const t = document.createElement('div'); t.textContent = goal()[0]; n.append(t);
+  for (const [t5, r5] of five.notes()) { h(t5); table(r5); }
   if (S.stage >= 15) { h('千杭の境'); table([...three.count(), ['橋の刻印', `${S.brands.length}/5本`]]); }
   if (S.stage >= 9) { h('堰からの高低差'); table(Object.keys(NAMES2).map(k => [NAMES2[k], S.marks[k] != null ? `${two.diff(k) > 0 ? '+' : '−'}${Math.abs(two.diff(k)).toFixed(3)}m` : '未測量'])); }
   h(S.stage >= 6 ? '第一章の測点の誤差' : '測点の誤差'); table(Object.entries(W.POINTS).map(([k, p]) => [p.name, S.pts[k] != null ? `${S.pts[k]}mm` : '未測量'])); h('持ちもの'); table([...Object.keys(ITEM).map(k => [ITEM[k], S[k]]), ['むすび', S.food], ['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`]]);
@@ -449,7 +457,7 @@ function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').on
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function update(dt) {
   const live = mode === 'play'; if (stopT > 0) { stopT -= dt; dt *= .08; }
-  world.update(dt, W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt); four.update(dt); { const n = W.dark.night ? W.dark.dawn ? 2 : 1 : 0; hemi.intensity = [1.75, W.dark.far ? .75 : .42, 1.95][n]; hemi.color.set(['#fff8ea', '#7f9cc8', '#dfe3ea'][n]); hemi.groundColor.set(['#b9ab8c', '#1b2434', '#8a8478'][n]); sun.intensity = [2.5, W.dark.far ? .6 : .3, 1.2][n]; sun.color.set(['#fff0d2', '#8fb0e0', '#ffd9b8'][n]); }
+  world.update(dt, W.area === 'port' ? (calmed() ? 1 : .75) : W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt); four.update(dt); five.update(dt); { const n = W.dark.night ? W.dark.dawn ? 2 : 1 : 0; hemi.intensity = [1.75, W.dark.far ? .75 : .42, 1.95][n]; hemi.color.set(['#fff8ea', '#7f9cc8', '#dfe3ea'][n]); hemi.groundColor.set(['#b9ab8c', '#1b2434', '#8a8478'][n]); sun.intensity = [2.5, W.dark.far ? .6 : .3, 1.2][n]; sun.color.set(['#fff0d2', '#8fb0e0', '#ffd9b8'][n]); }
   if (W.area === 'valley') { const w = W.place().water, y = -W.DEPTH + (S.stage >= 6 && S.stage < 11 ? .7 : 2.2); w.position.y += (y - w.position.y) * Math.min(1, dt); }
   if (W.growSurvey(dt)) { mapT -= dt; if (mapT <= 0) { mapT = .35; W.drawMap(); mapT0 = true; } } else if (mapT0) { mapT0 = false; W.drawMap(); }
   // 主人公
@@ -457,7 +465,7 @@ function update(dt) {
   if (live) {
     if (!four.on()) S.time += dt; const s = stickDir();
     if (P.dodge > 0) { P.dodge -= dt; nx += Math.sin(P.dyaw) * 12.5 * dt; nz += Math.cos(P.dyaw) * 12.5 * dt; }
-    else if (s) { v = hyp(s[2], s[3]); const k = P.swing > 0 ? .25 : 1; const sp = four.on() ? four.pace() : speed(); nx += s[0] * sp * k * dt; nz += s[1] * sp * k * dt; if (P.swing <= 0) P.yaw += wrap(Math.atan2(s[0], s[1]) - P.yaw) * Math.min(1, dt * 13); if (look.id === null && !boss) view.yaw -= s[2] * dt * 1.0; v *= k; }
+    else if (s) { v = hyp(s[2], s[3]); const k = P.swing > 0 ? .25 : 1; const sp = four.on() ? four.pace() : speed() * five.wade(); nx += s[0] * sp * k * dt; nz += s[1] * sp * k * dt; if (P.swing <= 0) P.yaw += wrap(Math.atan2(s[0], s[1]) - P.yaw) * Math.min(1, dt * 13); if (look.id === null && !boss) view.yaw -= s[2] * dt * 1.0; v *= k; }
     nx += P.kx * dt; nz += P.kz * dt; P.kx *= 1 - Math.min(1, dt * 10); P.kz *= 1 - Math.min(1, dt * 10); const ox = P.x, oz = P.z; moveTo(P, nx, nz, .38, true);
     if (boss) { const l = hyp(P.x - boss.ax, P.z - boss.az); if (l > boss.R) { P.x = boss.ax + (P.x - boss.ax) / l * boss.R; P.z = boss.az + (P.z - boss.az) / l * boss.R; } }
     P.mx = (P.x - ox) / dt; P.mz = (P.z - oz) / dt;
@@ -466,7 +474,7 @@ function update(dt) {
     if (S.stage === 4 && !boss && P.z < -31 && !npc.crow.hide) meetCrow();
     if (S.stage === 1 && !S.tips.foe && foes.some(f => f.st === 'chase')) { S.tips.foe = 1; toast('敵が縮んだら「かわす」。赤い芯が出たら「打つ」'); }
   }
-  P.y = floorY(P.x, P.z); hero.group.position.set(P.x, P.y, P.z); hero.group.rotation.set(0, P.yaw, 0);
+  P.y = floorY(P.x, P.z, P); hero.group.position.set(P.x, P.y, P.z); hero.group.rotation.set(0, P.yaw, 0);
   if (P.dodge > 0) { hero.group.rotation.order = 'YXZ'; hero.group.rotation.x = (1 - P.dodge / .34) * 6.28; hero.group.position.y += .35; }
   if (P.swing > 0) {
     P.swing -= dt; const k = 1 - P.swing / P.swingMax; hero.armBusy = true; const e = k < .25 ? -2.9 * (k / .25) : -2.9 + 3.3 * Math.min(1, (k - .25) / .25); hero.armR.rotation.x = e; hero.armR.rotation.z = P.combo === 1 ? -.7 : .35; hero.body.rotation.y = P.combo === 1 ? -.35 : .35;
@@ -475,7 +483,7 @@ function update(dt) {
   } else { hero.armBusy = !!hero.lamp; if (hero.lamp) { hero.armR.rotation.x = -1.15; hero.armR.rotation.z = .1; } hero.body.rotation.y = 0; }
   arc.material.opacity = Math.max(0, arc.material.opacity - dt * 5); arc.visible = arc.material.opacity > 0; hero.walk(dt, v); hero.group.visible = !(P.inv > 0 && P.dodge <= 0 && live && Math.floor(P.inv * 16) % 2) && !hero.gone;
   // 人々
-  for (const k in npc) { const n = npc[k]; n.h.group.visible = !n.hide; if (n.hide || (boss?.kind === 'crow' && k === 'crow')) continue; if (k === 'crow' && two.ally.on) { two.stepAlly(dt); continue; } const d = hyp(P.x - n.x, P.z - n.z), want = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.base; n.vy = (n.vy ?? n.yaw) + wrap(want - (n.vy ?? n.yaw)) * Math.min(1, dt * 4); n.h.group.position.set(n.x, floorY(n.x, n.z), n.z); n.h.group.rotation.y = n.vy; n.h.walk(dt, 0); if (k === 'lira') n.h.armR.rotation.z = .3 + Math.sin(W.uniforms.uTime.value * 6) * .14; if (k === 'crow') { n.h.armBusy = false; n.h.armR.rotation.x = -.5; } }
+  for (const k in npc) { const n = npc[k]; n.h.group.visible = !n.hide; if (n.hide || (boss?.kind === 'crow' && k === 'crow')) continue; if (k === 'crow' && two.ally.on) { two.stepAlly(dt); continue; } const d = hyp(P.x - n.x, P.z - n.z), want = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.base; n.vy = (n.vy ?? n.yaw) + wrap(want - (n.vy ?? n.yaw)) * Math.min(1, dt * 4); n.h.group.position.set(n.x, floorY(n.x, n.z, n), n.z); n.h.group.rotation.y = n.vy; n.h.walk(dt, 0); if (k === 'lira') n.h.armR.rotation.z = .3 + Math.sin(W.uniforms.uTime.value * 6) * .14; if (k === 'crow') { n.h.armBusy = false; n.h.armR.rotation.x = -.5; } }
   for (const f of [...foes]) foeStep(f, dt); if (boss) bossStep(boss, dt); if (!foes.some(f => f.st === 'wind') && !boss) { ring.visible = lane.visible = false; }
   audio.battle = !!boss || (live && foes.some(f => ['chase', 'wind', 'rush', 'tired', 'stun'].includes(f.st)));
   if (W.area === 'valley') for (const i of items) if (!i.gone) { const d = hyp(i.x - P.x, i.z - P.z); i.g.visible = d < 70 && S.stage >= 1; if (d < 45) i.g.position.y = W.groundY(i.x, i.z) + .06 + Math.abs(Math.sin(W.uniforms.uTime.value * 2 + i.x)) * .12; }
@@ -498,7 +506,7 @@ function update(dt) {
 const kit = {
   P, npc, foes, scene, pole, view, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, get boss() { return boss; }, set boss(v) { boss = v; },
   act, setCut, lookAtNpc, gain, floorY, moveTo, burst, num, hurtHero, addFoe, settle, defeat, endBoss, bossBar, maxHp, maxFood, travel, finish,
-  survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); }, enterArea, placeAll, record, get tall() { return cam.aspect < 1; }, get ally() { return two.ally; },
+  survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); }, enterArea, placeAll, record, talkTo, showRing, showLane, clearTele: f => f ? clearTele(f) : (ring.visible = lane.visible = false), get tall() { return cam.aspect < 1; }, get ally() { return two.ally; },
 };
 // 操る人を替える。none は語りの場面で姿を消す
 function setHero(k, lamp = k === 'nagi') {
@@ -506,7 +514,7 @@ function setHero(k, lamp = k === 'nagi') {
   for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; document.body.classList.toggle('side', k !== 'hero'); $('minit').textContent = k === 'hero' ? '野帳' : '休む'; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
 }
 Object.assign(kit, { cam, snap: () => { if (cut) cut.snap = true; }, setHero, cutTo: v => { cut = v; camInit = false; if (!v) document.body.classList.remove('cut'); }, mute: () => setMute(!audio.muted) });
-const two = chapter2(kit), three = chapter3(kit), four = side(kit);
+const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea1(kit);
 let mapT0 = false, last = 0, slow = 0, saveT = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (window.__pause) return; update(dt); renderer.render(scene, cam);
@@ -519,7 +527,7 @@ function portraits() {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, .1, 20), n = 208; s.background = new THREE.Color('#cfe0d6'); const l = new THREE.DirectionalLight('#fff0d8', 2.6); l.position.set(-2, 3, 4); s.add(l, new THREE.HemisphereLight('#fff8ea', '#b9ab8c', 1.8));
   renderer.setPixelRatio(1); renderer.setSize(n, n, false); const cv = document.createElement('canvas'); cv.width = cv.height = n;
   const shot = (id, o, y, d) => { s.add(o); c.position.set(d * .28, y + .08, d); c.lookAt(0, y, 0); renderer.render(s, c); cv.getContext('2d').drawImage(renderer.domElement, 0, 0, n, n); ui.faces[id] = cv.toDataURL('image/png'); s.remove(o); };
-  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio', 'kaname', 'yone', 'koma', 'nagi', 'nagi2', 'tome2', 'genk', 'gaku', 'kusu', 'iwa', 'vill']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
+  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio', 'kaname', 'yone', 'koma', 'nagi', 'nagi2', 'tome2', 'genk', 'gaku', 'kusu', 'iwa', 'vill', 'yodo', 'hama', 'saza', 'nami', 'oki']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
   const k = M.makeCrow(); k.walk(0, 0); shot('crow', k.group, 1.52, 2.7); const p = M.makePole(); p.rotation.y = .2; shot('pol', p, 2.2, 1.55); resize();
 }
 
@@ -529,21 +537,25 @@ function begin(s, isNew) {
   return (async () => { await fade(true); document.body.classList.remove('title'); applyState(); view.yaw = 0; camInit = false; cut = null; mode = 'talk'; if (isNew) { P.yaw = Math.PI; if (!ui.fast) await wait(200); await say(T.intro); await fade(false); await say(T.wake); mode = 'play'; toast(touchy() ? '画面の左をなぞって歩く。右をなぞると見まわせる' : 'WASDで歩く。ドラッグで見まわす'); } else { if (S.area === 'valley' && S.stage === 5 && S.z > -20 && !S.ending) { P.x = 0; P.z = -40; } mode = 'play'; await fade(false); } save(); })();
 }
 $('new').onclick = () => { startAudio(); sfx('ok'); $('menu').hidden = true; $('nameform').hidden = false; if (!touchy()) $('nameinput').select(); };
-$('nameform').onsubmit = e => { e.preventDefault(); startAudio(); $('nameinput').blur(); const s = fresh(); s.name = $('nameinput').value.trim() || 'ハル'; begin(s, true); };
+$('nameform').onsubmit = async e => { e.preventDefault(); startAudio(); $('nameinput').blur(); const s = forSea ? seaOnly() : fresh(); s.name = $('nameinput').value.trim() || 'ハル'; if (!forSea) return begin(s, true); slot = KEY2; await begin(s, false); five.start(true); };
 $('cont').onclick = () => { startAudio(); sfx('ok'); const s = readSave(); if (s) begin(s, false); };
+// 第二部。本編を終えた記録があれば引き継ぎ、なければ第二部だけの記録を別に作る
+const seaOnly = () => ({ ...fresh(), stage: 18, bridge: 'arch', ending: 'open', share: 'ento', promise: 'haba', lv: 11, exp: 1200, hp: 136, food: 3, pts: { a: 3, b: 4, c: 3 }, marks: { b: 3, t: 4, s: 3 }, pulled: Object.entries(TOWN.sites).flatMap(([k, s]) => s.posts.flatMap((p, i) => p[2] === 'wood' ? [k + i] : [])), area: 'port', x: PORT.pier.x + .6, z: PORT.pier.z + .5 });
+let forSea = false;
+$('part2').onclick = async () => { startAudio(); sfx('ok'); const s = readSave(), t = readSave(KEY2); if (s?.stage >= 18) { await begin(s, false); if (!S.sea) five.start(); } else if (t) { slot = KEY2; await begin(t, false); if (!S.sea) five.start(true); } else { forSea = true; $('menu').hidden = true; $('nameform').hidden = false; if (!touchy()) $('nameinput').select(); } };
 $('extra').onclick = async () => { startAudio(); sfx('ok'); const s = readSave(); if (s) { await begin(s, false); four.start(); } };
 let sure = 0;
 $('again').onclick = () => {
   if (Date.now() - sure > 5000) { sure = Date.now(); $('again').textContent = '記録を消します。もう一度押すと消えます'; setTimeout(() => $('again').textContent = 'はじめからやり直す', 5000); return; }
-  try { localStorage.removeItem(KEY); } catch { /* 保存なし */ } location.reload(); };
+  try { localStorage.removeItem(slot); } catch { /* 保存なし */ } location.reload(); };
 addEventListener('pagehide', () => { if (mode === 'play') save(); });
 
 if (!touchy()) for (const [id, k] of [['bHit', 'J'], ['bDodge', 'Space'], ['bEat', 'R']]) $(id).title = `キー: ${k}`;
 portraits(); W.setSurvey(0, 0, 30, 18, 1, true); W.setSurvey(1, 0, 7, 9, 1, true); P.x = -.4; P.z = 5.2; P.yaw = Math.PI - .5; npc.crow.hide = npc.sou.hide = npc.seki.hide = npc.mio.hide = npc.kaname.hide = npc.yone.hide = npc.koma.hide = true; W.drawMap();
-$('loading').hidden = true; $('menu').hidden = false; { const s = readSave(); if (s) $('cont').hidden = false; if (s?.stage >= 18 && !s.side?.active) $('extra').hidden = false; }
+$('loading').hidden = true; $('menu').hidden = false; { const s = readSave(); if (s) $('cont').hidden = false; if (s?.stage >= 18 && !s.side?.active) $('extra').hidden = false; if (s?.side?.active || s?.sea) $('part2').hidden = true; else if (!(s?.stage >= 18)) { $('new').after($('part2')); $('part2').textContent = readSave(KEY2) ? '第二部のつづき' : '第二部から始める'; } }
 // 新しい版に差し替わったとき、遊んでいた続きから再開する
-const hot = window.claude?.hot; hot?.snapshot?.(() => { if (mode === 'title') return {}; if (!boss) save(); return { s: S }; });
-const boot = d => { if (d?.s?.v === 1) begin({ ...fresh(), ...d.s }, false); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => { if (mode === 'title') return {}; if (!boss) save(); return { s: S, k: slot }; });
+const boot = d => { if (d?.s?.v === 1) slot = d.k === KEY2 ? KEY2 : KEY, begin({ ...fresh(), ...d.s }, false); };
 if (hot?.ready) hot.ready(boot); else if (hot?.data) boot(hot.data);
-if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, two, three, four, NIGHT, setHero, toast, town: TOWN, water, markPos: U.marks, travel, enterArea, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
+if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, two, three, four, five, PORT, NIGHT, setHero, toast, town: TOWN, water, markPos: U.marks, travel, enterArea, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
 requestAnimationFrame(t => { last = t; $('fade').classList.remove('on'); frame(t); });

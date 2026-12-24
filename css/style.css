@@ -130,3 +130,10 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #fl{display:block;margin-top:24px;font:600 15px var(--hand);color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}#fl.hot{color:#ffd45e}
 .night #ask .q{color:#fff;text-shadow:0 0 6px #000,0 0 6px #000}.night #fade{background:#10151f}
 #start:has(#extra:not([hidden])) p{display:none}
+#tide{display:none}
+.port #tide{display:block;margin-top:8px}
+#tide div{height:9px;border-radius:5px;background:#e6d6ad;box-shadow:0 0 0 1.5px var(--ink);overflow:hidden}#tide i{display:block;height:100%;width:0;background:#3f9fb0}
+#tide b{display:inline-block;margin-top:5px;padding:1px 8px;border-radius:3px;font:700 13px/20px var(--ui);background:var(--paper);color:var(--ink)}#tide.hot b{background:#1f5c78;color:#fff}
+#tide b:empty{display:none}
+#talk{z-index:2}   /* 幕が下りている間の語りも読めるように、幕より手前に出す */
+@media(max-height:480px){#boss{left:calc(50% + 40px);width:min(300px,34vw)}}
