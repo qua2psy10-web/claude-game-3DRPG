@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>白地図の測量士</title>
+<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架ける。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="title">
+<canvas id="view" aria-label="ゲーム画面"></canvas>
+
+<div id="hud">
+  <section id="stat">
+    <div class="row"><b id="nm">ハル</b><span id="lv">Lv 1</span><span id="hpn">40/40</span></div>
+    <div id="hp"><i></i></div><div id="xp"><i></i></div>
+    <div id="goal"><svg id="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L17 18L10 14L3 18Z"/></svg><span id="gtext"></span></div>
+    <div id="mats"></div>
+  </section>
+  <button id="mini" aria-label="野帳を開く"><canvas id="minicv" width="220" height="220"></canvas><span>野帳</span></button>
+  <div id="boss" hidden><b>クロウ</b><div><i></i></div></div>
+  <button id="act" hidden></button>
+  <div id="btns">
+    <button id="bEat"><b>食</b><small>むすび <span id="mu">0</span></small></button>
+    <button id="bDodge"><b>避</b><small>かわす</small></button>
+    <button id="bHit"><b>打</b><small>打つ</small></button>
+  </div>
+</div>
+<div id="stick"><i></i></div>
+<div id="nums"></div>
+<div id="toast" role="status"></div>
+<div id="banner"><b id="bt"></b><span id="bs"></span></div>
+
+<main id="title">
+  <h1>白地図の測量士</h1>
+  <div id="start">
+    <p>歩いて、測って、橋を架ける。</p>
+    <p id="loading">地形を描いています…</p>
+    <div id="menu" hidden>
+      <button id="cont" hidden>つづきから</button>
+      <button id="new">はじめる</button>
+    </div>
+    <form id="nameform" hidden><label for="nameinput">見習い測量士の名前</label><div><input id="nameinput" maxlength="8" value="ハル" autocomplete="off"><button>決める</button></div></form>
+  </div>
+</main>
+
+<div id="talk" hidden><div id="face"></div><div><b id="who"></b><p id="line"></p></div><span class="nx" aria-hidden="true">▼</span></div>
+<div id="ask" hidden></div>
+
+<div id="level" hidden>
+  <h2>水平をとる<small id="lvname"></small></h2>
+  <div id="tube"><i id="bubble"></i></div>
+  <p>泡が中央に来たら押す。3回の平均が精度になる。</p>
+  <ul id="reads"></ul><button id="lvbtn">読む</button>
+</div>
+
+<div id="design" class="sheet" hidden>
+  <header><h2>どんな橋を架けるか</h2><button id="dsclose">閉じる</button></header>
+  <p class="meas">支間 <b><span id="span"></span>m</b>　谷の深さ <b><span id="depth"></span>m</b>　両岸 <b>岩盤</b></p>
+  <div id="cards"></div>
+</div>
+
+<div id="book" class="sheet" hidden>
+  <header><h2>測量野帳</h2><button id="bkclose">閉じる</button></header>
+  <div class="spread">
+    <canvas id="bigmap" width="800" height="800"></canvas>
+    <div id="notes"></div>
+  </div>
+</div>
+
+<div id="end" hidden><div>
+  <p id="ec">第一章 おわり</p><h2 id="et"></h2><p id="ep"></p><dl id="es"></dl>
+  <button id="goon">この土地を歩く</button><button id="again" class="sub">はじめからやり直す</button>
+</div></div>
+<div id="fade" class="on"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

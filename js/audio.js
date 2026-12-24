@@ -1,0 +1,72 @@
+// 音はすべてその場で合成する。物語が進むと曲の楽器が増える。
+let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0;
+export const audio = { layers: 1, battle: false, muted: false };
+const midi = n => 440 * 2 ** ((n - 69) / 12);
+
+export function startAudio() {
+  if (ac) { ac.resume?.(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = audio.muted ? 0 : .8;
+    const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.gain.value = .5; sfxBus = ac.createGain(); sfxBus.gain.value = .7;
+    const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = .34; fb.gain.value = .32; wet.gain.value = .28;
+    musicBus.connect(master); musicBus.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(master); sfxBus.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    next = ac.currentTime + .1; timer = setInterval(schedule, 60);
+    document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
+  } catch { ac = null; }
+}
+export function setMute(m) { audio.muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .05); }
+
+function tone(bus, f, t, dur, vol, type = 'triangle', { a = .005, slide = 0, lp = 0 } = {}) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  if (lp) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; o.connect(l).connect(g); } else o.connect(g);
+  g.connect(bus); o.start(t); o.stop(t + dur + .05);
+}
+function hiss(bus, t, dur, vol, f = 1200, q = 1, type = 'bandpass') {
+  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; b.type = type; b.frequency.value = f; b.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(b).connect(g).connect(bus); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+// 8分音符 32個で一回り(レ・ミ・ソ・ラ・シの五音)
+const PLUCK = [62, 0, 0, 69, 0, 0, 67, 0, 64, 0, 0, 71, 0, 0, 69, 0, 59, 0, 0, 67, 0, 0, 66, 0, 57, 0, 0, 64, 0, 69, 0, 0];
+const BASS = [38, 0, 0, 0, 45, 0, 0, 0, 40, 0, 0, 0, 47, 0, 0, 0, 43, 0, 0, 0, 38, 0, 0, 0, 45, 0, 0, 0, 45, 0, 40, 0];
+const FLUTE = [74, 0, 0, 76, 78, 0, 81, 0, 0, 0, 83, 0, 81, 0, 78, 0, 79, 0, 0, 78, 74, 0, 71, 0, 73, 0, 0, 0, 76, 0, 0, 0];
+const HARP = [62, 66, 69, 74, 69, 66, 62, 66, 64, 67, 71, 76, 71, 67, 64, 67, 59, 62, 67, 71, 67, 62, 59, 62, 57, 61, 64, 69, 64, 61, 57, 61];
+function schedule() {
+  if (!ac || ac.state !== 'running') return;
+  if (next < ac.currentTime - .5) next = ac.currentTime + .05;
+  while (next < ac.currentTime + .2) {
+    const i = step % 32, t = next, L = audio.layers, m = musicBus;
+    if (PLUCK[i]) { tone(m, midi(PLUCK[i]), t, 1.3, .2, 'triangle'); tone(m, midi(PLUCK[i]) * 2, t, .35, .05, 'square', { lp: 2400 }); }
+    if (L >= 2 && BASS[i]) tone(m, midi(BASS[i]), t, 1.4, .3, 'sine', { a: .02 });
+    if (L >= 3) { tone(m, midi(HARP[i]) * 2, t, .6, .05); if (i % 4 === 2) hiss(m, t, .06, .06, 6000, .8); if (i % 8 === 0) tone(m, 95, t, .22, .28, 'sine', { slide: 48 }); }
+    if (L >= 4 && FLUTE[i]) tone(m, midi(FLUTE[i]), t, .75, .11, 'sine', { a: .07 });
+    if (audio.battle) { if (i % 4 === 0) tone(m, 120, t, .16, .42, 'sine', { slide: 50 }); if (i % 4 === 3) hiss(m, t, .07, .14, 1800); if (i % 2 === 0) tone(m, midi(BASS[i - i % 4] || 38), t, .18, .12, 'sawtooth', { lp: 500 }); }
+    next += audio.battle ? .2 : .29; step++;
+  }
+}
+export function sfx(n) {
+  if (!ac || ac.state !== 'running' || audio.muted) return;
+  const t = ac.currentTime, b = sfxBus;
+  ({
+    swing: () => hiss(b, t, .13, .3, 1500, 1.2),
+    hit: () => { tone(b, 260, t, .12, .4, 'square', { slide: 90, lp: 1500 }); hiss(b, t, .08, .35, 900); },
+    crit: () => { tone(b, 520, t, .2, .4, 'square', { slide: 120, lp: 2600 }); tone(b, 1175, t + .02, .35, .22); hiss(b, t, .1, .4, 1200); },
+    hurt: () => { tone(b, 190, t, .25, .45, 'sawtooth', { slide: 70, lp: 900 }); },
+    dodge: () => hiss(b, t, .2, .22, 700, .7),
+    pick: () => { tone(b, 784, t, .12, .22); tone(b, 1175, t + .07, .18, .22); },
+    tick: () => tone(b, 1250, t, .05, .09, 'square', { lp: 3000 }),
+    talk: () => tone(b, 420 + Math.random() * 90, t, .045, .06, 'triangle'),
+    good: () => [659, 880, 1319].forEach((f, i) => tone(b, f, t + i * .07, .4, .22)),
+    ok: () => [587, 784].forEach((f, i) => tone(b, f, t + i * .08, .3, .2)),
+    level: () => [587, 740, 880, 1175, 1480].forEach((f, i) => tone(b, f, t + i * .09, .5, .2)),
+    settle: () => { [294, 440, 587, 740, 880].forEach((f, i) => tone(b, f, t + i * .12, 1.6, .15, 'sine', { a: .05 })); hiss(b, t, 1.6, .1, 500, .4); },
+    build: () => { tone(b, 150 + Math.random() * 60, t, .1, .3, 'square', { slide: 80, lp: 800 }); hiss(b, t, .05, .22, 2200); },
+    down: () => { tone(b, 330, t, .5, .2, 'sine', { slide: 700 }); hiss(b, t, .4, .14, 2600, .5); },
+    warn: () => tone(b, 880, t, .1, .14, 'square', { lp: 2000 }),
+    slam: () => { tone(b, 90, t, .5, .7, 'sine', { slide: 32 }); hiss(b, t, .35, .4, 300, .5); },
+    eat: () => { hiss(b, t, .06, .2, 1500); hiss(b, t + .12, .06, .2, 1500); tone(b, 660, t + .25, .25, .18); },
+  })[n]?.();
+}
