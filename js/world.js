@@ -59,6 +59,7 @@ export const survey = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0,
 const goals = survey.map(() => 0);
 const still = () => !!AREAS[area].still || blue();   // 測っていなくても揺れない土地
 const blue = () => !!AREAS[area].blue;   // 青図の町
+const ink = () => !!AREAS[area].ink;   // 墨絵で染まる、名なしの里
 export function setSurvey(i, x, z, r, side, instant) {
   survey[i].set(x, z, instant ? r : Math.min(survey[i].z, r), side); goals[i] = r;
 }
@@ -78,12 +79,12 @@ export function surveyed(x, z) {
   }
   return s;
 }
-export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 }, uNight: { value: 0 }, uStill: { value: 0 } };
+export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 }, uNight: { value: 0 }, uStill: { value: 0 }, uInk: { value: 0 } };
 const wobbleAt = (x, z, t) => (Math.sin(x * 0.35 + t * 1.1) * Math.cos(z * 0.3 + t * 0.8)) * 0.5 * smooth(4, 14, Math.hypot(x, z + 24));
 export function groundY(x, z) { return still() ? height(x, z) : height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
 
 const GLSL = `
-uniform vec4 uS[8]; uniform float uTime, uBlue, uNight, uStill;
+uniform vec4 uS[8]; uniform float uTime, uBlue, uNight, uStill, uInk;
 float zcf(float x){ return -10. + 4.*(cos(x*.055)-1.); }
 float surv(vec2 p){ float s=0.;
   for(int i=0;i<8;i++){ vec4 c=uS[i]; if(c.z<=0.) continue;
@@ -96,7 +97,7 @@ float wob(vec2 p){ return (1.-uStill)*sin(p.x*.35+uTime*1.1)*cos(p.y*.3+uTime*.8
 // 既存の材質に「未測量なら紙になる」処理を足す
 export function paperize(mat, terrain = false, wet = false, live = false) {   // live: 土地がゆるむと伸びる草木
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue; sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uStill = uniforms.uStill; const sea = wet === 'sea';
+    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue; sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uStill = uniforms.uStill; sh.uniforms.uInk = uniforms.uInk; const sea = wet === 'sea';
     sh.vertexShader = (sea ? 'attribute float aH; varying float vH;\n' : '') + 'varying vec3 vW;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -126,7 +127,7 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       vec2 g = vW.xz/5.; vec2 gf = abs(fract(g+.5)-.5)/max(fwidth(g),vec2(1e-4));
       float gr = 1.-smoothstep(0.,1.2,min(gf.x,gf.y));
       float far = 1.-smoothstep(30.,75.,length(vViewPosition));
-      pc = mix(pc, vec3(.52,.68,.74), gr*.38*far);
+      pc = mix(pc, vec3(.52,.68,.74), gr*.38*far*(1.-uInk));
       pc = mix(pc, vec3(.30,.27,.22), max(l1*.42*far, l5*.75)*(1.-smoothstep(.7,2.2,fw)));
       if(uBlue>.5){ vec2 m = vW.xz; vec2 m1 = abs(fract(m+.5)-.5)/max(fwidth(m),vec2(1e-4)), m9 = abs(fract(m/9.+.5)-.5)/max(fwidth(m/9.),vec2(1e-4));   // 青図
         float a1 = 1.-smoothstep(0.,1.1,min(m1.x,m1.y)), a9 = 1.-smoothstep(.6,2.2,min(m9.x,m9.y)), near = 1.-smoothstep(10.,38.,length(vViewPosition));
@@ -138,8 +139,11 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       ${sea ? `if(vH>6.) discard; float dp = vW.y-vH; pc = mix(vec3(.50,.71,.82), vec3(.86,.94,.96), smoothstep(.78,.86,rp)*.8); outgoingLight = mix(outgoingLight*1.12, outgoingLight*.8, smoothstep(.4,3.5,dp)); diffuseColor.a = mix(.42,.9,smoothstep(.05,1.5,dp));   // 浅い所は透け、波打ち際は白く泡立つ
         float ed = 1.-smoothstep(.0,.16+.07*sin(uTime*1.6+vW.x*.6+sin(vW.z*.7)*1.5),dp); outgoingLight = mix(outgoingLight, vec3(.96,.99,.98), ed*.85); pc = mix(pc, vec3(.98), ed*.85); diffuseColor.a = max(diffuseColor.a, ed*.85); outgoingLight *= mix(vec3(1.), vec3(.42,.5,.66), uNight*uNight);` : ''}
       pc *= mix(vec3(1.), vec3(.24,.32,.50), uNight*uNight);   // 夜は、測っていない紙も暗い
-      outgoingLight = mix(pc, outgoingLight, smoothstep(.45,.55,sv));
-      ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9);` : ''}
+      if(uInk>.5){   // 測っていないが、名前を聞いた場所。墨絵のように薄く染まる
+        float bl = .5+.5*sin(vW.x*.9+sin(vW.z*.7)*1.6)*sin(vW.z*.8+sin(vW.x*.6)*1.3), l2 = clamp(dot(outgoingLight, vec3(.3,.59,.11)),0.,1.);
+        vec3 wash = mix(vec3(l2)*vec3(1.02,1.02,1.05)+.05, outgoingLight*1.08, .62); outgoingLight = mix(pc, wash, .74+.2*bl); }
+      outgoingLight = mix(pc, outgoingLight, mix(smoothstep(.45,.55,sv), smoothstep(.02,.98,sv), uInk));
+      ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9*(1.-uInk));` : ''}
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'paper' + terrain + wet + live;
@@ -291,12 +295,12 @@ function buildValley(scene) {
 AREAS.valley = { height: valleyHeight, color: valleyColor, build: buildValley };
 
 // ---- 土地の出入り。一度作った土地は取っておく ----
-export const dark = { night: 0, dawn: 0, far: 0, mist: 0, moon: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面、moon は月明かり
+export const dark = { night: 0, dawn: 0, far: 0, mist: 0, moon: 0, haze: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面、moon は月明かり、haze は昼の霧
 const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
   if (built[area]) { built[area].group.visible = false; built[area].colliders = [...colliders]; }
-  area = name; colliders.length = 0; uniforms.uBlue.value = blue() ? 1 : 0; uniforms.uStill.value = still() ? 1 : 0;
+  area = name; colliders.length = 0; uniforms.uBlue.value = blue() ? 1 : 0; uniforms.uStill.value = still() ? 1 : 0; uniforms.uInk.value = ink() ? 1 : 0;
   if (!built[name]) { const group = new THREE.Group(); scene.add(group); built[name] = { group, ...AREAS[name].build(group) }; }
   else colliders.push(...built[name].colliders);
   built[name].group.visible = true; return built[name];
@@ -318,12 +322,12 @@ export function buildWorld(scene) {
 
   const skyA = [C('#ece8dc'), C('#dbe9e6')], skyB = [C('#dcdccf'), C('#6fb1cf')];
   const nightA = [C('#141d2c'), C('#c9bfb4')], nightB = [C('#070b14'), C('#8d9cab')];
-  const inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, ink = 0;
+  const inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, tint = 0;
   return {
     update(dt, target, p, inked = 0) {   // inked: 青図の空
-      uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); ink += (inked - ink) * Math.min(1, dt * (blue() ? .8 : 9));
-      sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, ink); sky.material.uniforms.b.value.lerp(inkB, ink);
-      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : 34; scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : 104;
+      uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); tint += (inked - tint) * Math.min(1, dt * (blue() ? .8 : 9));
+      sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, tint); sky.material.uniforms.b.value.lerp(inkB, tint);
+      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : lerp(34, 5, dark.haze); scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : lerp(104, 27, dark.haze);
       scene.fog.color.copy(sky.material.uniforms.a.value); sky.position.set(p.x, 0, p.z); clouds.position.set(p.x * .8, 0, p.z * .8); clouds.rotation.y += dt * .004;
       built[area].update?.(uniforms.uTime.value, dt);
     },
@@ -351,7 +355,8 @@ export function drawMap() {
   const im = g.createImageData(MP, MP), d = im.data, B = mapBase;
   for (let j = 0; j < MP; j++) for (let i = 0; i < MP; i++) {
     const k = j * MP + i, s = surveyed((i / MP - .5) * SIZE, (j / MP - .5) * SIZE), o = k * 4;
-    if (s > .5) { const f = B.line[k] === 2 ? .7 : B.line[k] ? .9 : 1; d[o] = B.col[k * 3] * f; d[o + 1] = B.col[k * 3 + 1] * f; d[o + 2] = B.col[k * 3 + 2] * f; }
+    if (ink()) { const e = Math.min(1, s * 1.3) * .6, f = B.line[k] === 2 ? .8 : 1; for (let q = 0; q < 3; q++) d[o + q] = lerp([247, 245, 237][q] * (B.line[k] === 2 ? .9 : 1), B.col[k * 3 + q] * f, e); }   // 名前を聞いた場所だけ、薄く染まる
+    else if (s > .5) { const f = B.line[k] === 2 ? .7 : B.line[k] ? .9 : 1; d[o] = B.col[k * 3] * f; d[o + 1] = B.col[k * 3 + 1] * f; d[o + 2] = B.col[k * 3 + 2] * f; }
     else if (blue()) { const e = s > .08, gd = i % 16 === 0 || j % 16 === 0; d[o] = e ? 240 : gd ? 110 : 43; d[o + 1] = e ? 200 : gd ? 150 : 91; d[o + 2] = e ? 110 : gd ? 195 : 146; }
     else { const e = s > .08, gd = i % 12 === 0 || j % 12 === 0; d[o] = e ? 200 : gd ? 222 : 247; d[o + 1] = e ? 60 : gd ? 233 : 245; d[o + 2] = e ? 40 : gd ? 234 : 237; }
     d[o + 3] = 255;
