@@ -1,6 +1,6 @@
 // 音はすべてその場で合成する。物語が進むと曲の楽器が増える。
 let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0; const beds = {};
-export const audio = { theme: 0, layers: 1, battle: false, muted: false, rain: 0, roar: 0 };
+export const audio = { theme: 0, layers: 1, battle: false, muted: false, rain: 0, roar: 0, brook: 0, pan: 0 };
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
 export function startAudio() {
@@ -13,7 +13,7 @@ export function startAudio() {
     const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = .34; fb.gain.value = .32; wet.gain.value = .28;
     musicBus.connect(master); musicBus.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(master); sfxBus.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
-    for (const [k, f, type, v] of [['rain', 2600, 'highpass', .1], ['roar', 240, 'lowpass', .75]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; l.type = type; l.frequency.value = f; g.gain.value = 0; s.connect(l).connect(g).connect(master); s.start(); beds[k] = [g, v]; }   // 雨と川の音
+    for (const [k, f, type, v] of [['rain', 2600, 'highpass', .1], ['roar', 240, 'lowpass', .75], ['brook', 1150, 'bandpass', .55]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; l.type = type; l.frequency.value = f; g.gain.value = 0; const pan = k === 'brook' && ac.createStereoPanner ? ac.createStereoPanner() : null; s.connect(l).connect(g); if (pan) g.connect(pan).connect(master); else g.connect(master); s.start(); beds[k] = [g, v, pan]; }   // 雨と川と沢の音
     next = ac.currentTime + .1; timer = setInterval(schedule, 60);
     document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
   } catch { ac = null; }
@@ -56,10 +56,14 @@ const SONGS = [[PLUCK, BASS, FLUTE, HARP], [
   [69, 0, 0, 0, 76, 0, 0, 0, 72, 0, 0, 74, 0, 0, 0, 0, 67, 0, 0, 0, 74, 0, 0, 0, 71, 0, 0, 72, 0, 0, 0, 0],
   [45, 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 40, 0],
   [0, 0, 81, 0, 0, 0, 0, 0, 79, 0, 0, 0, 76, 0, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 74, 0, 0, 76, 0, 0, 0, 0],
-  [57, 64, 69, 72, 69, 64, 60, 64, 53, 60, 65, 69, 65, 60, 57, 60, 55, 60, 64, 67, 64, 60, 55, 60, 55, 59, 62, 67, 62, 59, 52, 56]]];
+  [57, 64, 69, 72, 69, 64, 60, 64, 53, 60, 65, 69, 65, 60, 57, 60, 55, 60, 64, 67, 64, 60, 55, 60, 55, 59, 62, 67, 62, 59, 52, 56]], [   // 名なしの里の曲。間が多く、ときどき鳥が鳴く
+  [62, 0, 0, 0, 0, 63, 0, 67, 0, 0, 0, 0, 69, 0, 0, 0, 70, 0, 69, 0, 0, 0, 67, 0, 63, 0, 0, 0, 62, 0, 0, 0],
+  [38, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 38, 0, 0, 0],
+  [0, 0, 0, 0, 86, 0, 87, 86, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 0, 81, 0, 0, 0, 0, 0, 0, 0, 79, 0, 81, 0],
+  [50, 57, 62, 57, 50, 57, 63, 57, 55, 62, 67, 62, 55, 62, 69, 62, 58, 62, 70, 62, 58, 62, 69, 62, 51, 58, 63, 58, 50, 57, 62, 57]]];
 function schedule() {
   if (!ac || ac.state !== 'running') return;
-  for (const k in beds) beds[k][0].gain.setTargetAtTime(audio[k] * beds[k][1], ac.currentTime, .4);
+  for (const k in beds) { beds[k][0].gain.setTargetAtTime(audio[k] * beds[k][1], ac.currentTime, .4); beds[k][2]?.pan.setTargetAtTime(audio.pan, ac.currentTime, .15); }
   if (next < ac.currentTime - .5) next = ac.currentTime + .05;
   while (next < ac.currentTime + .2) {
     const i = step % 32, t = next, L = audio.layers, m = musicBus, [PLUCK, BASS, FLUTE, HARP] = SONGS[audio.theme];
@@ -92,6 +96,9 @@ export function sfx(n) {
     warn: () => tone(b, 880, t, .1, .14, 'square', { lp: 2000 }),
     slam: () => { tone(b, 90, t, .5, .7, 'sine', { slide: 32 }); hiss(b, t, .35, .4, 300, .5); },
     splash: () => { hiss(b, t, .4, .32, 900, .5); tone(b, 180, t, .3, .2, 'sine', { slide: 420 }); },
+    listen: () => [1, .72, .5].forEach((v, i) => tone(b, 392, t + i * .22, .9, .12 * v, 'sine', { a: .04 })),
+    echo: () => [523, 494, 466].forEach((f, i) => tone(b, f, t + i * .1, .35, .16, 'triangle', { lp: 1600 })),
+    slide: () => { hiss(b, t, .7, .4, 420, .5); tone(b, 130, t, .6, .3, 'sawtooth', { slide: 45, lp: 300 }); },
     eat: () => { hiss(b, t, .06, .2, 1500); hiss(b, t + .12, .06, .2, 1500); tone(b, 660, t + .25, .25, .18); },
   })[n]?.();
 }

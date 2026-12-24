@@ -1,6 +1,6 @@
 # 白地図の測量士
 
-歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第一部を遊んでいなくてもタイトル画面から始められる。
+歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第三部「白い所」は、第一章「測らないでください」まで遊べる。第二部と第三部は、第一部を遊んでいなくてもタイトル画面から始められる。
 
 ## 遊び方
 
@@ -29,9 +29,10 @@
 | 第二部 第一章の台詞、橋のつなぎ方、水の印、結末の文章 | `js/story5.js` |
 | 第二部 第二章の台詞、高さの伝え方、結末の文章 | `js/story6.js` |
 | 第二部 第三章の台詞、ゼロの決め方、先生の杭の文字、結末の文章 | `js/story7.js` |
-| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js` |
-| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js` |
-| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`) |
+| 第三部 第一章の台詞、場所の名前と言い伝え、割れ目の見守り方、結末の文章 | `js/story8.js` |
+| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js` |
+| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` |
+| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js`(主の体力は `BHP`) |
 | 会話、測量、野帳などの画面 | `js/ui.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
 
@@ -49,9 +50,10 @@ node tools/seaplay.mjs dan boss                   # 第二部の検査(主との
 node tools/seaplay.mjs dan last                   # 第二部の検査(残りの点から結末まで)
 node tools/seaplay2.mjs narabe day               # 第二部 第二章の検査(ほかに mark boss last)
 node tools/seaplay3.mjs atara day                # 第二部 第三章の検査(ほかに sea boss last)
+node tools/whiteplay.mjs eda wood                # 第三部 第一章の検査(ほかに slope boss last)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
 
-検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。Playwright が必要。
+検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。第三部 第一章は、割れ目の見守り方が `eda` `naru` `muro`。Playwright が必要。
 
 3D描画には [Three.js](https://threejs.org/) r180(MITライセンス)を `vendor` に同梱して使っている。
