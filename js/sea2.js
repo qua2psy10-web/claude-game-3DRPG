@@ -167,7 +167,7 @@ export function sea2(G, one) {
   function enterPort() { one.enterPort(); if (!ready()) return; if (on()) { init(); const s = step(); if (s === 'fog') one.hold = LOWT; if (s === 'storm') { one.hold = 1.35 + st().leaks * .3; if (!nightOk(P.x, P.z)) { P.x = -4; P.z = 23.6; } } if (s === 'trace') one.phase = 96; } W.place().guard(step() === 'storm'); mood(); }
 
   const over = {
-    ally, stepAlly, POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, floor, move, place, enterPort, right, STONES, MK, LEAK, TRACE, B,
+    ally, stepAlly, join, stand, beside, POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, floor, move, place, enterPort, right, STONES, MK, LEAK, TRACE, B,
     spawns: () => on() ? ['why', 'choose', 'mark'].includes(step()) ? SPAWN6 : [] : one.spawns(), calm: () => on() ? !['why', 'choose', 'mark'].includes(step()) : one.calm(),
     clearFx() { one.clearFx(); voice(null); }, refuge: b => b.kind === 'futa' ? [right(b)] : one.refuge(b), wade: () => step() === 'storm' ? 1 : lift(P.x, P.z, -9) > tide.y - .3 && on() ? 1 : one.wade(),
     respawn: boss => on() ? boss ? [-1.4, 9] : [-18.6, 30.6] : one.respawn(boss),

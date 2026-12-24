@@ -142,3 +142,7 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #voice{position:fixed;left:50%;top:62px;transform:translateX(-50%);padding:8px 26px 10px;border-radius:6px;text-align:center;color:#fff;background:#1f6f9a;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink);pointer-events:none}#voice.r{background:#c8402c}
 #voice small{display:block;font:700 15px var(--ui)}#voice b{font:400 clamp(34px,8vw,50px)/1.1 var(--disp)}
 @media(max-width:680px){.port #boss{top:172px}.port #toast{top:216px}#voice{top:264px}}@media(max-height:480px){#voice{left:calc(50% + 40px);top:58px;padding:3px 18px 5px}#voice b{font-size:32px}}
+
+/* 第二部 第三章: 野帳の頁を読む場面 */
+.past #view{filter:sepia(.6) saturate(.8) contrast(.95)}
+@media(max-height:480px){#ask{gap:7px;width:min(620px,calc(100% - 32px))}#ask .q{font-size:21px}#ask button{padding:6px 14px;min-height:44px;font-size:16px}#ask small{font-size:13.5px}#ask:has(small):has(button:nth-of-type(4)){grid-template-columns:1fr 1fr}#ask:has(small):has(button:nth-of-type(4)) .q{grid-column:1/3}}
