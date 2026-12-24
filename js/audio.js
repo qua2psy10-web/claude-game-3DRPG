@@ -1,6 +1,6 @@
 // 音はすべてその場で合成する。物語が進むと曲の楽器が増える。
-let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0;
-export const audio = { theme: 0, layers: 1, battle: false, muted: false };
+let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0; const beds = {};
+export const audio = { theme: 0, layers: 1, battle: false, muted: false, rain: 0, roar: 0 };
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
 export function startAudio() {
@@ -13,6 +13,7 @@ export function startAudio() {
     const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = .34; fb.gain.value = .32; wet.gain.value = .28;
     musicBus.connect(master); musicBus.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(master); sfxBus.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    for (const [k, f, type, v] of [['rain', 2600, 'highpass', .1], ['roar', 240, 'lowpass', .75]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; l.type = type; l.frequency.value = f; g.gain.value = 0; s.connect(l).connect(g).connect(master); s.start(); beds[k] = [g, v]; }   // 雨と川の音
     next = ac.currentTime + .1; timer = setInterval(schedule, 60);
     document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
   } catch { ac = null; }
@@ -43,9 +44,14 @@ const SONGS = [[PLUCK, BASS, FLUTE, HARP], [
   [62, 0, 62, 0, 65, 0, 62, 0, 67, 0, 62, 0, 65, 0, 62, 0, 60, 0, 60, 0, 64, 0, 60, 0, 69, 0, 67, 0, 65, 0, 64, 0],
   [38, 0, 0, 0, 38, 0, 0, 0, 43, 0, 0, 0, 43, 0, 0, 0, 36, 0, 0, 0, 36, 0, 0, 0, 41, 0, 0, 0, 45, 0, 0, 0],
   [74, 0, 0, 0, 77, 0, 0, 79, 81, 0, 0, 0, 79, 0, 77, 0, 76, 0, 0, 0, 72, 0, 0, 76, 77, 0, 0, 74, 0, 0, 0, 0],
-  [62, 65, 69, 65, 62, 65, 69, 65, 67, 71, 74, 71, 67, 71, 74, 71, 60, 64, 67, 64, 60, 64, 67, 64, 65, 69, 72, 69, 57, 61, 64, 61]]];
+  [62, 65, 69, 65, 62, 65, 69, 65, 67, 71, 74, 71, 67, 71, 74, 71, 60, 64, 67, 64, 60, 64, 67, 64, 65, 69, 72, 69, 57, 61, 64, 61]], [   // 大水の夜の曲。足音のように刻む
+  [57, 0, 0, 57, 0, 0, 60, 0, 57, 0, 0, 57, 0, 0, 64, 0, 55, 0, 0, 55, 0, 0, 60, 0, 53, 0, 0, 53, 0, 52, 0, 0],
+  [33, 0, 0, 33, 0, 0, 33, 0, 33, 0, 0, 33, 0, 0, 33, 0, 31, 0, 0, 31, 0, 0, 31, 0, 29, 0, 0, 29, 0, 28, 0, 0],
+  [69, 0, 0, 0, 72, 0, 71, 0, 69, 0, 0, 0, 0, 0, 64, 0, 67, 0, 0, 0, 72, 0, 71, 0, 69, 0, 0, 0, 68, 0, 0, 0],
+  [45, 52, 57, 52, 45, 52, 57, 52, 45, 52, 60, 52, 45, 52, 60, 52, 43, 50, 55, 50, 43, 50, 55, 50, 41, 48, 53, 48, 40, 47, 52, 47]]];
 function schedule() {
   if (!ac || ac.state !== 'running') return;
+  for (const k in beds) beds[k][0].gain.setTargetAtTime(audio[k] * beds[k][1], ac.currentTime, .4);
   if (next < ac.currentTime - .5) next = ac.currentTime + .05;
   while (next < ac.currentTime + .2) {
     const i = step % 32, t = next, L = audio.layers, m = musicBus, [PLUCK, BASS, FLUTE, HARP] = SONGS[audio.theme];

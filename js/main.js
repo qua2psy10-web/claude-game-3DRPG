@@ -8,6 +8,9 @@ import { SHARE } from './story2.js';
 import { water, waterTop, onWeir, U } from './upper.js';
 import { chapter3, SPAWN3, PLEDGE } from './chapter3.js';
 import { N as TOWN, townDeck, inCanal } from './town.js';
+import { side } from './side.js';
+import { NIGHT } from './night.js';
+import { makeLantern } from './models4.js';
 import { audio, startAudio, setMute, sfx } from './audio.js';
 import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tug, tickTug, hitTug, tapTalk, design } from './ui.js';
 
@@ -17,7 +20,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap =
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null });
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null });
 let S = fresh(), mode = 'title';
 const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 9e9];
 const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0);
@@ -46,7 +49,7 @@ addEventListener('resize', resize);
 const world = W.buildWorld(scene);
 
 // ---- 主人公と人々 ----
-const hero = M.makeHuman(M.PEOPLE.hero), pole = M.makePole(); scene.add(hero.group);
+let hero = M.makeHuman(M.PEOPLE.hero); const heroes = { hero }, pole = M.makePole(); scene.add(hero.group);
 const holdPole = on => { if (on) { hero.armR.add(pole); pole.rotation.set(.55, 0, 0); pole.scale.setScalar(.92); pole.position.set(0, -.98, -.52); } };
 holdPole(true);
 const P = { x: 0, z: 38, y: 0, yaw: Math.PI, vx: 0, vz: 0, inv: 0, dodge: 0, dcd: 0, swing: 0, combo: 0, comboT: 0, buffered: false, kx: 0, kz: 0, mx: 0, mz: 0, chan: null };
@@ -89,10 +92,12 @@ function num(x, y, z, text, cls = '') {
 }
 
 // ---- 高さと当たり判定 ----
+const night = () => !!W.AREAS[W.area].night;
 const inGorge = (x, z) => Math.abs(z - W.zc(x)) < HALF + .15;
 const onDeck = (x, z) => bridge && W.area === 'valley' && Math.abs(x) < 1.9 && Math.abs(z - BZ) <= HALF + .25;
-function floorY(x, z) { if (W.area === 'town') return townDeck(x, z) ?? W.groundY(x, z); if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
+function floorY(x, z) { if (night()) return four.floor(x, z) ?? W.groundY(x, z); if (W.area === 'town') return townDeck(x, z) ?? W.groundY(x, z); if (W.area === 'upper' && onWeir(x, z)) return .36; if (!onDeck(x, z)) return W.groundY(x, z); const u = clamp((BZ - z) / HALF, -1, 1); return M.deckY[bridge.type](u) + (bridge.type === 'rope' ? Math.sin(W.uniforms.uTime.value * 1.6) * .05 * (1 - u * u) : 0); }
 function moveTo(e, nx, nz, r, isHero) {
+  if (night()) { for (const c of W.colliders) { const dx = nx - c.x, dz = nz - c.z, R = c.r + r, d = hyp(dx, dz) || .01; if (d < R) { nx = c.x + dx / d * R; nz = c.z + dz / d * R; } } [e.x, e.z] = W.AREAS[W.area].clamp(nx, nz); return; }
   const upper = W.area === 'upper', isTown = W.area === 'town', was = !upper && !isTown && inGorge(e.x, e.z);
   if (upper || isTown) {   // 深い水と高い段差には入れない
     const bad = (x, z) => (isTown ? inCanal(x, z) : !onWeir(x, z) && waterTop(x, z) - W.height(x, z) > .95) || floorY(x, z) - floorY(e.x, e.z) > 1;
@@ -180,7 +185,7 @@ function bossStep(b, dt) {
 
 // ---- 主人公の攻撃 ----
 function strike() {
-  if (mode !== 'play' || P.dodge > 0) return; if (P.swing > .12) { P.buffered = true; return; }
+  if (four.on()) return; if (mode !== 'play' || P.dodge > 0) return; if (P.swing > .12) { P.buffered = true; return; }
   P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.swing = P.combo === 2 ? .46 : .34; P.swingMax = P.swing; P.comboT = .75; P.struck = false; sfx('swing');
   let best = null, bd = 5; for (const f of targets()) { const d = hyp(f.x - P.x, f.z - P.z) - f.r; if (d < bd) { bd = d; best = f; } }
   if (best) { P.yaw = Math.atan2(best.x - P.x, best.z - P.z); if (bd > .9) { P.kx = Math.sin(P.yaw) * 5; P.kz = Math.cos(P.yaw) * 5; } }
@@ -201,8 +206,8 @@ function connect() {
 function defeat(f) { settle(f); if (!f.minion || f.kind === 'm') gain(f.exp); if (!f.minion && Math.random() < .55 && S.stage < 4) drop(f); }
 function drop(f) { const k = ['wood', 'stone', 'vine'][Math.floor(Math.random() * 3)]; S[k]++; num(f.x, f.y + 1.1, f.z, `${ITEM[k]} +1`, 'i'); }
 function gain(e) { S.exp += e; while (S.exp >= LV[S.lv]) { S.lv++; S.hp = maxHp(); sfx('level'); toast(`レベル${S.lv}になった。体力と攻撃が上がった`); burst(P.x, P.y + 1, P.z, '#e0bd62', 20, 3, 6); } }
-function dodge() { if (mode !== 'play' || P.dcd > 0) return; P.dodge = .34; P.dcd = .62; P.inv = Math.max(P.inv, .38); P.swing = 0; sfx('dodge'); const v = stickDir(); P.dyaw = v ? Math.atan2(v[0], v[1]) : P.yaw; P.yaw = P.dyaw; burst(P.x, P.y + .1, P.z, '#e2d6b8', 5, 2, 1); }
-function eat() { if (mode !== 'play') return; if (!S.food) return toast('むすびがない'); if (S.hp >= maxHp()) return toast('おなかは空いていない'); S.food--; const h = Math.min(30, maxHp() - S.hp); S.hp += h; sfx('eat'); num(P.x, P.y + 1.8, P.z, `+${h}`, 'i'); }
+function dodge() { if (four.on()) return; if (mode !== 'play' || P.dcd > 0) return; P.dodge = .34; P.dcd = .62; P.inv = Math.max(P.inv, .38); P.swing = 0; sfx('dodge'); const v = stickDir(); P.dyaw = v ? Math.atan2(v[0], v[1]) : P.yaw; P.yaw = P.dyaw; burst(P.x, P.y + .1, P.z, '#e2d6b8', 5, 2, 1); }
+function eat() { if (four.on()) return; if (mode !== 'play') return; if (!S.food) return toast('むすびがない'); if (S.hp >= maxHp()) return toast('おなかは空いていない'); S.food--; const h = Math.min(30, maxHp() - S.hp); S.hp += h; sfx('eat'); num(P.x, P.y + 1.8, P.z, `+${h}`, 'i'); }
 
 // ---- 入力 ----
 const keys = {}, stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, moved: 0 }, view = { yaw: 0, pitch: .36, dist: 7.6 };
@@ -242,6 +247,7 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; }); addEvent
 // ---- 調べる・話す ----
 function near() {
   if (mode !== 'play' || (boss && boss.kind === 'crow')) return null; const D = (x, z) => hyp(P.x - x, P.z - z); let best = null, bd = 99; const add = (d, r, label, fn) => { if (d < r && d < bd) { bd = d; best = { label, fn }; } };
+  if (four.on()) { four.near(add, D); return best; }
   if (S.stage >= 7 && W.area !== 'town') two.near(add, D); if (S.stage >= 13) three.near(add, D); if (boss) return best;
   for (const k in npc) if (!npc[k].hide && !(k === 'crow' && two.ally.on)) add(D(npc[k].x, npc[k].z), 2.3, '話す', () => talkTo(k));
   if (S.stage === 1) for (const k in W.POINTS) if (S.pts[k] == null) add(D(W.POINTS[k].x, W.POINTS[k].z), 2.4, 'ここを測る', () => surveyAt(k));
@@ -259,7 +265,7 @@ function talkTo(k) {
   const n = npc[k];
   return act(async () => {
     lookAtNpc(n); const st = S.stage;
-    if (st >= 12 && await three.talk(k)) return; if (st >= 6 && await two.talk(k)) return;
+    if (await four.talk(k)) return; if (st >= 12 && await three.talk(k)) return; if (st >= 6 && await two.talk(k)) return;
     if (k === 'tome') {
       if (st === 0) { await say(T.tome0); S.stage = 1; S.food = 3; toast('三つの点を測りに行こう'); }
       else if (st === 2) { await say(T.tome2); S.stage = 3; toast('橋の材料を集めて、たもとへ'); }
@@ -351,14 +357,15 @@ const record = () => [['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`], ['
 
 // ---- 土地の移動 ----
 function enterArea(name) {
-  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = { valley: 0, upper: 1, town: 2 }[name];
+  S.area = name; W.enter(scene, name); W.clearSurvey(); valleyOnly.visible = name === 'valley'; audio.theme = { valley: 0, upper: 1, town: 2 }[name] ?? 3;
   while (foes.length) scene.remove(foes.pop().m.group); clearTele(null); ring.visible = lane.visible = false; two.clearFx(); three.clearFx();
+  if (night()) { valleyOnly.visible = false; two.place(); three.place(); four.enterNight(); return; } four.leave();
   if (name === 'valley') { valleySurvey(); for (const [k, x, z, n] of SPAWN) if (n ? S.stage <= 4 : S.stage < 2) addFoe(k, x, z, n); placePeople(); }
   else if (name === 'town') { three.enterTown(); if (S.stage < 17) for (const [k, x, z] of SPAWN3) addFoe(k, x, z); }
   else { two.enterUpper(); if (S.stage < 11) for (const [k, x, z] of SPAWN2) addFoe(k, x, z); }
-  if (name !== 'valley') two.place(); else npc.seki.hide = npc.mio.hide = true; three.place(); W.drawMap();
+  if (name !== 'valley') two.place(); else npc.seki.hide = npc.mio.hide = true; three.place(); four.place(); W.drawMap();
 }
-const placeAll = () => { if (W.area === 'valley') placePeople(); else two.place(); three.place(); };
+const placeAll = () => { if (W.area === 'valley') placePeople(); else two.place(); three.place(); four.place(); };
 async function travel(name, x, z, yaw) { await fade(true); P.x = x; P.z = z; P.yaw = yaw; view.yaw = yaw - Math.PI; await wait(30); enterArea(name); cut = null; camInit = false; document.body.classList.remove('cut'); update(.02); await fade(false); }
 
 // 進行に合わせて人を置く
@@ -370,7 +377,7 @@ function placePeople() {
 function applyState() {
   npc.sou.hide = npc.tome.hide = false; if (S.bridge) placeBridge(S.bridge); if (S.ending) finishBridge();
   const took = new Set(S.took); items.forEach(i => { if (took.has(i.id)) { i.gone = true; i.g.visible = false; } });
-  P.x = S.x; P.z = S.z; enterArea(S.area);
+  P.x = S.x; P.z = S.z; enterArea(S.area); four.resume();
   audio.layers = S.stage < 2 ? 1 : S.stage < 4 ? 2 : S.stage < 6 ? 3 : 4; ui.name = S.name; $('nm').textContent = S.name;
 }
 function valleySurvey() {
@@ -382,6 +389,7 @@ function valleySurvey() {
 // ---- 画面の情報 ----
 function goal() {
   const D = (x, z) => hyp(P.x - x, P.z - z);
+  if (S.stage >= 18) return four.goal();
   if (S.stage === 0) return ['橋の跡でトメと話す', npc.tome.x, npc.tome.z];
   if (S.stage === 1) { const l = Object.keys(W.POINTS).filter(k => S.pts[k] == null).map(k => W.POINTS[k]).sort((a, b) => D(a.x, a.z) - D(b.x, b.z)); return [`${l[0].name}を測る(残り${l.length})`, l[0].x, l[0].z]; }
   if (S.stage === 2) return ['トメに知らせる', npc.tome.x, npc.tome.z];
@@ -404,15 +412,19 @@ function hud() {
     $('gtext').textContent = text + (d > 4 ? `　${Math.round(d)}m` : ''); $('mu').textContent = S.food; $('mats').textContent = S.stage >= 1 && S.stage < 4 ? Object.keys(ITEM).map(k => `${ITEM[k]} ${S[k]}`).join('　') : ''; if (boss) $('boss').lastElementChild.firstElementChild.style.width = boss.hp / boss.max * 100 + '%';
   }
   $('arrow').style.visibility = d > 3 ? '' : 'hidden'; if (d) { const dx = gx - P.x, dz = gz - P.z, c = Math.cos(view.yaw), s = Math.sin(view.yaw); $('arrow').style.transform = `rotate(${Math.atan2(dx * c - dz * s, -(dx * s + dz * c))}rad)`; }
+  const a0 = near(); if (night()) { four.hud(); setAct(a0); return; }
   const N = 220, k = N / 62, [mx, my] = W.toMap(P.x, P.z), q = W.mapCanvas.width / W.SIZE; mini.fillStyle = W.blank(); mini.fillRect(0, 0, N, N); mini.save(); mini.translate(N / 2, N / 2); mini.scale(k / q, k / q); mini.drawImage(W.mapCanvas, -mx, -my); mini.restore();
   const at = (x, z) => [N / 2 + (x - P.x) * k, N / 2 + (z - P.z) * k]; if (bridge && W.area === 'valley') { const [a, b] = at(0, BZ); mini.fillStyle = '#74502f'; mini.fillRect(a - 6, b - HALF * k, 12, HALF * 2 * k); }
   for (const n in npc) if (!npc[n].hide) pin(mini, ...at(npc[n].x, npc[n].z), '#e0bd62', 7); foes.forEach(f => { if (f.st !== 'dead' && hyp(f.x - P.x, f.z - P.z) < 24) pin(mini, ...at(f.x, f.z), '#fff', 5); });
   if (gx != null) { let [a, b] = at(gx, gz); pin(mini, clamp(a, 12, N - 12), clamp(b, 12, N - 12), '#d5301f', 9); }
   mini.save(); mini.translate(N / 2, N / 2); mini.rotate(Math.PI - P.yaw); mini.beginPath(); mini.moveTo(0, -15); mini.lineTo(10, 11); mini.lineTo(0, 5); mini.lineTo(-10, 11); mini.closePath(); mini.fillStyle = '#174a39'; mini.fill(); mini.strokeStyle = '#fff'; mini.lineWidth = 3; mini.stroke(); mini.restore();
-  const a = near(); current = a; const b = $('act'); b.hidden = !a; b.classList.toggle('chan', !!P.chan); b.style.backgroundSize = P.chan ? `${P.chan.t * 100}% 100%` : ''; if (a && b.textContent !== a.label) b.textContent = a.label;
+  setAct(a0);
+}
+function setAct(a) {
+  current = a; const b = $('act'); b.hidden = !a; b.classList.toggle('chan', !!P.chan); b.style.backgroundSize = P.chan ? `${P.chan.t * 100}% 100%` : ''; if (a && b.textContent !== a.label) b.textContent = a.label;
 }
 function openBook() {
-  if (mode !== 'play' || boss) return; mode = 'panel'; clearMove(); W.drawMap(); const g = $('bigmap').getContext('2d'), N = 800, at = (x, z) => { const s = N / 140; return [N / 2 + x * s, N / 2 + (z + 2) * s]; };
+  if (mode !== 'play' || boss) return; if (four.on()) return four.menu(); mode = 'panel'; clearMove(); W.drawMap(); const g = $('bigmap').getContext('2d'), N = 800, at = (x, z) => { const s = N / 140; return [N / 2 + x * s, N / 2 + (z + 2) * s]; };
   const q = W.mapCanvas.width / W.SIZE, w = 140 * q; g.fillStyle = W.blank(); g.fillRect(0, 0, N, N); g.drawImage(W.mapCanvas, W.mapCanvas.width / 2 - w / 2, W.mapCanvas.height / 2 - w / 2 - 2 * q, w, w, 0, 0, N, N);
   const up = W.area !== 'valley', inTown = W.area === 'town'; if (bridge && !up) { const [x, y] = at(0, BZ); g.fillStyle = '#74502f'; g.fillRect(x - 9, y - HALF * N / 140, 18, HALF * 2 * N / 140); }
   g.textAlign = 'center'; g.font = '600 24px "Klee One",sans-serif'; g.lineWidth = 6; g.lineJoin = 'round'; const label = (t, x, y, c = '#26231d') => { g.strokeStyle = '#fffdf5'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
@@ -437,19 +449,19 @@ function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').on
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function update(dt) {
   const live = mode === 'play'; if (stopT > 0) { stopT -= dt; dt *= .08; }
-  world.update(dt, W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt);
+  world.update(dt, W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt); four.update(dt); { const n = W.dark.night ? W.dark.dawn ? 2 : 1 : 0; hemi.intensity = [1.75, W.dark.far ? .75 : .42, 1.95][n]; hemi.color.set(['#fff8ea', '#7f9cc8', '#dfe3ea'][n]); hemi.groundColor.set(['#b9ab8c', '#1b2434', '#8a8478'][n]); sun.intensity = [2.5, W.dark.far ? .6 : .3, 1.2][n]; sun.color.set(['#fff0d2', '#8fb0e0', '#ffd9b8'][n]); }
   if (W.area === 'valley') { const w = W.place().water, y = -W.DEPTH + (S.stage >= 6 && S.stage < 11 ? .7 : 2.2); w.position.y += (y - w.position.y) * Math.min(1, dt); }
   if (W.growSurvey(dt)) { mapT -= dt; if (mapT <= 0) { mapT = .35; W.drawMap(); mapT0 = true; } } else if (mapT0) { mapT0 = false; W.drawMap(); }
   // 主人公
   P.inv = Math.max(0, P.inv - dt); P.dcd = Math.max(0, P.dcd - dt); P.comboT = Math.max(0, P.comboT - dt); let nx = P.x, nz = P.z, v = 0;
   if (live) {
-    S.time += dt; const s = stickDir();
+    if (!four.on()) S.time += dt; const s = stickDir();
     if (P.dodge > 0) { P.dodge -= dt; nx += Math.sin(P.dyaw) * 12.5 * dt; nz += Math.cos(P.dyaw) * 12.5 * dt; }
-    else if (s) { v = hyp(s[2], s[3]); const k = P.swing > 0 ? .25 : 1; nx += s[0] * speed() * k * dt; nz += s[1] * speed() * k * dt; if (P.swing <= 0) P.yaw += wrap(Math.atan2(s[0], s[1]) - P.yaw) * Math.min(1, dt * 13); if (look.id === null && !boss) view.yaw -= s[2] * dt * 1.0; v *= k; }
+    else if (s) { v = hyp(s[2], s[3]); const k = P.swing > 0 ? .25 : 1; const sp = four.on() ? four.pace() : speed(); nx += s[0] * sp * k * dt; nz += s[1] * sp * k * dt; if (P.swing <= 0) P.yaw += wrap(Math.atan2(s[0], s[1]) - P.yaw) * Math.min(1, dt * 13); if (look.id === null && !boss) view.yaw -= s[2] * dt * 1.0; v *= k; }
     nx += P.kx * dt; nz += P.kz * dt; P.kx *= 1 - Math.min(1, dt * 10); P.kz *= 1 - Math.min(1, dt * 10); const ox = P.x, oz = P.z; moveTo(P, nx, nz, .38, true);
     if (boss) { const l = hyp(P.x - boss.ax, P.z - boss.az); if (l > boss.R) { P.x = boss.ax + (P.x - boss.ax) / l * boss.R; P.z = boss.az + (P.z - boss.az) / l * boss.R; } }
     P.mx = (P.x - ox) / dt; P.mz = (P.z - oz) / dt;
-    S.dist += hyp(P.x - ox, P.z - oz);
+    if (!four.on()) S.dist += hyp(P.x - ox, P.z - oz);
     if (W.area === 'valley') for (const i of items) if (!i.gone && S.stage >= 1 && hyp(i.x - P.x, i.z - P.z) < 1.25) { i.gone = true; i.g.visible = false; S.took.push(i.id); S[i.kind]++; sfx('pick'); num(i.x, P.y + 1.3, i.z, `${ITEM[i.kind]} +1`, 'i'); }
     if (S.stage === 4 && !boss && P.z < -31 && !npc.crow.hide) meetCrow();
     if (S.stage === 1 && !S.tips.foe && foes.some(f => f.st === 'chase')) { S.tips.foe = 1; toast('敵が縮んだら「かわす」。赤い芯が出たら「打つ」'); }
@@ -460,8 +472,8 @@ function update(dt) {
     P.swing -= dt; const k = 1 - P.swing / P.swingMax; hero.armBusy = true; const e = k < .25 ? -2.9 * (k / .25) : -2.9 + 3.3 * Math.min(1, (k - .25) / .25); hero.armR.rotation.x = e; hero.armR.rotation.z = P.combo === 1 ? -.7 : .35; hero.body.rotation.y = P.combo === 1 ? -.35 : .35;
     if (k > .34 && !P.struck) { P.struck = true; connect(); arc.position.set(P.x, P.y + .85, P.z); arc.rotation.set(0, P.yaw + Math.PI / 2 - Math.PI, P.combo === 1 ? .35 : -.25); arc.material.opacity = .75; }
     if (P.swing <= 0) { hero.armBusy = false; hero.body.rotation.y = 0; if (P.buffered) { P.buffered = false; strike(); } }
-  } else { hero.armBusy = false; hero.body.rotation.y = 0; }
-  arc.material.opacity = Math.max(0, arc.material.opacity - dt * 5); arc.visible = arc.material.opacity > 0; hero.walk(dt, v); hero.group.visible = !(P.inv > 0 && P.dodge <= 0 && live && Math.floor(P.inv * 16) % 2);
+  } else { hero.armBusy = !!hero.lamp; if (hero.lamp) { hero.armR.rotation.x = -1.15; hero.armR.rotation.z = .1; } hero.body.rotation.y = 0; }
+  arc.material.opacity = Math.max(0, arc.material.opacity - dt * 5); arc.visible = arc.material.opacity > 0; hero.walk(dt, v); hero.group.visible = !(P.inv > 0 && P.dodge <= 0 && live && Math.floor(P.inv * 16) % 2) && !hero.gone;
   // 人々
   for (const k in npc) { const n = npc[k]; n.h.group.visible = !n.hide; if (n.hide || (boss?.kind === 'crow' && k === 'crow')) continue; if (k === 'crow' && two.ally.on) { two.stepAlly(dt); continue; } const d = hyp(P.x - n.x, P.z - n.z), want = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.base; n.vy = (n.vy ?? n.yaw) + wrap(want - (n.vy ?? n.yaw)) * Math.min(1, dt * 4); n.h.group.position.set(n.x, floorY(n.x, n.z), n.z); n.h.group.rotation.y = n.vy; n.h.walk(dt, 0); if (k === 'lira') n.h.armR.rotation.z = .3 + Math.sin(W.uniforms.uTime.value * 6) * .14; if (k === 'crow') { n.h.armBusy = false; n.h.armR.rotation.x = -.5; } }
   for (const f of [...foes]) foeStep(f, dt); if (boss) bossStep(boss, dt); if (!foes.some(f => f.st === 'wind') && !boss) { ring.visible = lane.visible = false; }
@@ -488,7 +500,13 @@ const kit = {
   act, setCut, lookAtNpc, gain, floorY, moveTo, burst, num, hurtHero, addFoe, settle, defeat, endBoss, bossBar, maxHp, maxFood, travel, finish,
   survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); }, enterArea, placeAll, record, get tall() { return cam.aspect < 1; }, get ally() { return two.ally; },
 };
-const two = chapter2(kit), three = chapter3(kit);
+// 操る人を替える。none は語りの場面で姿を消す
+function setHero(k, lamp = k === 'nagi') {
+  const h = k === 'none' ? 'hero' : k; if (!heroes[h]) { heroes[h] = M.makeHuman(M.PEOPLE[h]); scene.add(heroes[h].group); if (h === 'nagi') { const l = heroes[h].lantern = new THREE.Group(), q = makeLantern(); q.position.y = -.46; l.add(q); l.position.set(0, -.44, 0); l.rotation.x = 1.15; heroes[h].armR.add(l); } }
+  for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; document.body.classList.toggle('side', k !== 'hero'); $('minit').textContent = k === 'hero' ? '野帳' : '休む'; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
+}
+Object.assign(kit, { cam, snap: () => { if (cut) cut.snap = true; }, setHero, cutTo: v => { cut = v; camInit = false; if (!v) document.body.classList.remove('cut'); }, mute: () => setMute(!audio.muted) });
+const two = chapter2(kit), three = chapter3(kit), four = side(kit);
 let mapT0 = false, last = 0, slow = 0, saveT = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (window.__pause) return; update(dt); renderer.render(scene, cam);
@@ -501,7 +519,7 @@ function portraits() {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, .1, 20), n = 208; s.background = new THREE.Color('#cfe0d6'); const l = new THREE.DirectionalLight('#fff0d8', 2.6); l.position.set(-2, 3, 4); s.add(l, new THREE.HemisphereLight('#fff8ea', '#b9ab8c', 1.8));
   renderer.setPixelRatio(1); renderer.setSize(n, n, false); const cv = document.createElement('canvas'); cv.width = cv.height = n;
   const shot = (id, o, y, d) => { s.add(o); c.position.set(d * .28, y + .08, d); c.lookAt(0, y, 0); renderer.render(s, c); cv.getContext('2d').drawImage(renderer.domElement, 0, 0, n, n); ui.faces[id] = cv.toDataURL('image/png'); s.remove(o); };
-  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio', 'kaname', 'yone', 'koma']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
+  for (const id of ['tome', 'lira', 'gen', 'sou', 'seki', 'mio', 'kaname', 'yone', 'koma', 'nagi', 'nagi2', 'tome2', 'genk', 'gaku', 'kusu', 'iwa', 'vill']) { const h = M.makeHuman(M.PEOPLE[id]); h.walk(0, 0); shot(id, h.group, 1.3 * (M.PEOPLE[id].scale || 1), id === 'lira' ? 3.0 : 2.5); }
   const k = M.makeCrow(); k.walk(0, 0); shot('crow', k.group, 1.52, 2.7); const p = M.makePole(); p.rotation.y = .2; shot('pol', p, 2.2, 1.55); resize();
 }
 
@@ -513,6 +531,7 @@ function begin(s, isNew) {
 $('new').onclick = () => { startAudio(); sfx('ok'); $('menu').hidden = true; $('nameform').hidden = false; if (!touchy()) $('nameinput').select(); };
 $('nameform').onsubmit = e => { e.preventDefault(); startAudio(); $('nameinput').blur(); const s = fresh(); s.name = $('nameinput').value.trim() || 'ハル'; begin(s, true); };
 $('cont').onclick = () => { startAudio(); sfx('ok'); const s = readSave(); if (s) begin(s, false); };
+$('extra').onclick = async () => { startAudio(); sfx('ok'); const s = readSave(); if (s) { await begin(s, false); four.start(); } };
 let sure = 0;
 $('again').onclick = () => {
   if (Date.now() - sure > 5000) { sure = Date.now(); $('again').textContent = '記録を消します。もう一度押すと消えます'; setTimeout(() => $('again').textContent = 'はじめからやり直す', 5000); return; }
@@ -521,10 +540,10 @@ addEventListener('pagehide', () => { if (mode === 'play') save(); });
 
 if (!touchy()) for (const [id, k] of [['bHit', 'J'], ['bDodge', 'Space'], ['bEat', 'R']]) $(id).title = `キー: ${k}`;
 portraits(); W.setSurvey(0, 0, 30, 18, 1, true); W.setSurvey(1, 0, 7, 9, 1, true); P.x = -.4; P.z = 5.2; P.yaw = Math.PI - .5; npc.crow.hide = npc.sou.hide = npc.seki.hide = npc.mio.hide = npc.kaname.hide = npc.yone.hide = npc.koma.hide = true; W.drawMap();
-$('loading').hidden = true; $('menu').hidden = false; if (readSave()) $('cont').hidden = false;
+$('loading').hidden = true; $('menu').hidden = false; { const s = readSave(); if (s) $('cont').hidden = false; if (s?.stage >= 18 && !s.side?.active) $('extra').hidden = false; }
 // 新しい版に差し替わったとき、遊んでいた続きから再開する
 const hot = window.claude?.hot; hot?.snapshot?.(() => { if (mode === 'title') return {}; if (!boss) save(); return { s: S }; });
 const boot = d => { if (d?.s?.v === 1) begin({ ...fresh(), ...d.s }, false); };
 if (hot?.ready) hot.ready(boot); else if (hot?.data) boot(hot.data);
-if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, two, three, town: TOWN, water, markPos: U.marks, travel, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
+if (DEBUG) window.__g = { get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, two, three, four, NIGHT, setHero, toast, town: TOWN, water, markPos: U.marks, travel, enterArea, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
 requestAnimationFrame(t => { last = t; $('fade').classList.remove('on'); frame(t); });
