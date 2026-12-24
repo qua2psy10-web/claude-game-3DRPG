@@ -19,7 +19,7 @@ export function sea1(G) {
   for (const id of CAST) { const h = M.makeHuman(M.PEOPLE[id]); npc[id] = { id, h, x: 0, z: 0, yaw: 0, base: 0, hide: true }; scene.add(h.group); }
   const fresh = () => ({ step: 'yodo', got: {}, boss: false, joint: null, seen: [], swept: 0, err: 0 }), st = () => G.S.sea || fresh(), at = (n, x, z, y, deck = false) => { const c = npc[n]; c.hide = false; c.x = x; c.z = z; c.yaw = c.vy = c.base = y; c.deck = deck; };
   const next = () => ORDER.find(k => st().got[k] == null), calm = () => !!st().boss;
-  let made = false, joint = null, phase = 0, hold = null, shio = null, ped = null, first = true; const marks = {}, halos = [];
+  const ctl = { dry: false }; let made = false, joint = null, phase = 0, hold = null, shio = null, ped = null, first = true; const marks = {}, halos = [];
 
   // ---- 橋と舟着き場の床 ----
   const dz = DECK.hi - DECK.lo;
@@ -36,11 +36,11 @@ export function sea1(G) {
     if (up) {   // 橋の上。欄干と切れ目で止まる
       if (nz < south - .4 && nz > north + .4) nx = clamp(nx, BX - 1.35, BX + 1.35); if (!st().joint) { if (e.z > a - .1) nz = Math.max(nz, a + .45); else nz = Math.min(nz, b - .45); }
     } else {
-      const bad = (x, z) => outside(x, z) || (hero ? W.height(x, z) - e.y > 1.05 : W.height(x, z) > 1.25) || (hero && P.y > 1.9 && z < south - .6 && z > north + .6 && Math.abs(x - BX) < 2);
+      const bad = (x, z) => outside(x, z) || (hero ? W.height(x, z) - e.y > 1.05 : W.height(x, z) > (e.kind === 'u' ? 4.6 : 1.25)) || (hero && P.y > 1.9 && z < south - .6 && z > north + .6 && Math.abs(x - BX) < 2);
       if (!(hero && onPier(nx, nz) && P.y > .4) && bad(nx, nz)) { if (!bad(nx, e.z)) nz = e.z; else if (!bad(e.x, nz)) nx = e.x; else { nx = e.x; nz = e.z; } }
       for (const l of [W.colliders, solids]) for (const c of l) { const dx = nx - c.x, d2 = nz - c.z, R = c.r + r; if (dx * dx + d2 * d2 < R * R) { const d = hyp(dx, d2) || .01; nx = c.x + dx / d * R; nz = c.z + d2 / d * R; } }
     }
-    if (hero) for (const k of CAST) { const c = npc[k]; if (c.hide || !!c.deck !== up) continue; const dx = nx - c.x, d2 = nz - c.z, d = hyp(dx, d2) || .01; if (d < .75) { nx = c.x + dx / d * .75; nz = c.z + d2 / d * .75; } }
+    if (hero) for (const k of CAST) { const c = npc[k]; if (c.hide || c.ally || !!c.deck !== up) continue; const dx = nx - c.x, d2 = nz - c.z, d = hyp(dx, d2) || .01; if (d < .75) { nx = c.x + dx / d * .75; nz = c.z + d2 / d * .75; } }
     e.x = nx; e.z = nz;
   }
 
@@ -138,7 +138,7 @@ export function sea1(G) {
     const S = st(); P.x = BX + .7; P.z = DECK.a + 2; P.yaw = Math.PI; at('yodo', BX - .8, DECK.a + 1.1, 2.6, true); at('nami', BX + .2, DECK.b - 1.2, 0, true); const eye = () => G.tall ? G.setCut(BX - 1.1, 5.9, DECK.a + 7.4, BX, 3.2, mid) : G.setCut(BX - 2.7, 5, DECK.a + 4.4, BX + .1, 3.7, mid - .4); eye(); await say(Y.join); const k = await ask(Object.entries(JOINT).map(([v, j]) => [v, j.name, j.note]), 'どうつなぐ'); await fade(true); P.z = DECK.a + 5.6; at('yodo', BX - .9, DECK.a + 4.6, Math.PI, true); npc.nami.z = DECK.b - 2; putJoint(k); joint.position.y = 5; G.setCut(BX - (G.tall ? 13 : 9.5), 5.4, mid + 3.5, BX, 3.2, mid, true); await fade(false);
     let t = 0; await new Promise(r => { joint.tick = dt => { t += dt; joint.position.y = 5 * (1 - clamp(t / 1.5, 0, 1)) ** 2; if (t > 1.5) { joint.tick = null; r(); } }; }); joint.position.y = 0; S.joint = k; G.S.hp = G.maxHp(); sfx('level'); G.burst(BX, 3.6, mid, '#e2d6b8', 22, 4, 3); await banner(JOINT[k].name, JOINT[k].done, 3200); toast(JOINT[k].gift); eye(); P.z = DECK.a + 1.6; at('yodo', BX - .9, DECK.a + .7, 2.7, true); at('nami', BX + .3, DECK.b - .9, 0, true); await say(Y.after[k]);
     await fade(true); at('yodo', BX - .9, DECK.b - 4, 0, true); at('oki', BX + .9, DECK.a + 7.5, Math.PI, true); at('saza', BX - .8, DECK.b - 1.4, 0, true); at('hama', BX - .9, DECK.a + 6, Math.PI, true); at('nami', BX + 1, DECK.a + 1, -1.7, true); P.x = BX - .5; P.z = DECK.a + 1.9; P.yaw = 1.9; W.setSurvey(5, 0, 0, 200, 0, true); W.drawMap(); hold = LOWT; G.setCut(BX - (G.tall ? 17 : 14), 6, 7, BX, 2.6, mid - 1, true); await fade(false); sfx('settle'); await fast(1600); await say(Y.last.slice(0, 1)); G.lookAtNpc(npc.nami); await say(Y.last.slice(1, 5)); const q = pts.p2; G.setCut(q.x + 4.4, 3, q.z + 6.4, q.x - 1, .9, q.z, true); goalY = 1.75; await fast(2600); await say(Y.last.slice(5)); S.step = 'done';
-    await G.finish(Y.epilogue[k], `橋は「${JOINT[k].name}」でつないだ。だが、二つの石の数字は、まだ合わない。`, '第二部 第一章 おわり', [['行きと帰りの食い違い', `${Math.max(1, Math.abs(S.err))}mm`], ['読みの平均誤差', `${Math.round(ORDER.reduce((s, k) => s + S.got[k], 0) / 4)}mm`], ['潮に流された', `${S.swept}回`], ['水の印', `${S.seen.length}/4つ`], ['つなぎ方', JOINT[k].name], ['測量士レベル', G.S.lv]]); goalY = hold = null; phase = 0; P.x = BX; P.z = DECK.a + 6; P.y = DECK.lo; place();
+    await G.finish(Y.epilogue[k], `橋は「${JOINT[k].name}」でつないだ。だが、二つの石の数字は、まだ合わない。`, '第二部 第一章 おわり', [['行きと帰りの食い違い', `${Math.max(1, Math.abs(S.err))}mm`], ['読みの平均誤差', `${Math.round(ORDER.reduce((s, k) => s + S.got[k], 0) / 4)}mm`], ['潮に流された', `${S.swept}回`], ['水の印', `${S.seen.length}/4つ`], ['つなぎ方', JOINT[k].name], ['測量士レベル', G.S.lv]]); goalY = hold = null; phase = 0; P.x = BX; P.z = DECK.a + 6; P.y = DECK.lo; G.placeAll();
   });
   let goalY = null;
 
@@ -161,6 +161,7 @@ export function sea1(G) {
   }
 
   return {
+    ctl, set, at, high, letEbb, pool, depth, dry, stones: { bm1, bm2 }, get hold() { return hold; }, set hold(v) { hold = v; }, spawns: () => calm() ? [] : SPAWN5,
     solids, POWER, makeFoe, stepNawa: stepFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, place, enterPort, floor, move, calm, here, meet, marks, deckAt, T, outside,
     start: r => G.act(() => start(r)), wade: () => here() && !(high(P) && deckAt(P.x, P.z) != null) && depth() > .3 ? .6 : 1,
     bonus: k => G.S.sea?.joint === k, get phase() { return phase; }, set phase(v) { phase = v; }, topOf, refuge,
@@ -170,7 +171,7 @@ export function sea1(G) {
       if (live && hold == null) { const b = phase; phase = (phase + dt) % T; if (b < T * .2 && phase >= T * .2 && P.z < 14 && P.y < 1.4) { toast('潮が満ちはじめた'); sfx('tick'); } }
       if (goalY != null) hold += clamp(goalY - hold, -dt * 1.5, dt * 1.5); tide.y = hold ?? levelOf(phase); audio.roar = .1 + .07 * Math.sin(time * .55);
       for (const k in marks) if (marks[k].beam.visible) marks[k].beam.material.opacity = .26 + Math.sin(time * 2.5) * .1;
-      if (!live || G.boss) return; if (S.step === 'carry' && S.got.p1 != null && !S.boss && hyp(P.x - A.x, P.z - A.z) < 9.5 && P.y < 1.4) return void meet(); if (depth() > .95 && P.y < 1.9) swept();
+      if (!live || G.boss) return; if (S.step === 'carry' && S.got.p1 != null && !S.boss && hyp(P.x - A.x, P.z - A.z) < 9.5 && P.y < 1.4) return void meet(); if (!ctl.dry && depth() > .95 && P.y < 1.9) swept();
     },
     near(add, D) {
       if (W.area === 'town') { if (G.S.stage >= 18) add(D(BOAT.x, BOAT.z), 3, '舟で海へ下る', gate); return; } if (!here() || G.boss) return; const S = st(), up = high(P), n = next();

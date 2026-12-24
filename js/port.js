@@ -12,6 +12,12 @@ export const PORT = {
   rocks: [[-39, -6, .75], [-25.5, -7, .3], [-38.5, -18.5, .3], [-25, -17.5, .75]],   // 主との戦いで乗る岩。高いほど沈みにくい
   signs: { gauge: { x: 36.5, z: 33 }, tide: { x: 25, z: -42 }, steps: { x: -47, z: 24 }, chart: { x: -4, z: 38 } },
 };
+// 町を囲む土のうの堤(橋の西側と東側)。第二部 第二章
+export const LEVEE = [[[-40, 33.5], [-36.5, 28], [-31, 21], [-22, 17.4], [-10, 17], [0, 17.8], [6.4, 18.4], [11.2, 20.4]], [[17.4, 21], [24, 20.4], [28.5, 23.5], [32, 29]]];
+export const FOGC = { x: 0, z: -14, r: 10.4 };             // 霧の主と戦う所
+export const line = (x, z) => { let m = 99, L = null; LEVEE.forEach((p, k) => { for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < m) { m = d; L = { d, x: ax + dx * t, side: k }; } } }); return L; };
+// 堤の内側か。west→east の折れ線より陸側
+export const inner = (x, z) => { if (x < -40 || x > 32 || z > 47) return false; if (x > 11.2 && x < 17.4) return z > 20.4; for (const p of LEVEE) for (let i = 1; i < p.length; i++) if (x >= p[i - 1][0] && x <= p[i][0]) { const [ax, az] = p[i - 1], [bx, bz] = p[i]; return z > az + (bz - az) * (x - ax) / (bx - ax); } return false; };
 export const LOWT = -1.95, HIGHT = .22, FLOOR = -1.25;     // 引き潮と満ち潮の水面、干潟の高さ
 export const tide = { y: LOWT };
 const { pts, arena, rocks } = PORT;
@@ -70,6 +76,7 @@ function buildPort(scene) {
   const open = (x, z, m) => pathDist(x, z, PATHS) > 1.5 + m && busy.every(b => Math.hypot(x - b[0], z - b[1]) > b[2] + m) && Math.abs(x - BX) > (z > -42 && z < 26 ? 3.4 : 0);
   for (let i = 0; i < 5000 && sp.pine.length < 130; i++) { const x = (R() - .5) * 140, z = (R() - .5) * 146, h = portHeight(x, z); if (h < 1.5 || !open(x, z, .5) || R() > (fbm(x * .08 + 9, z * .08) > .48 ? .9 : .2) || !spots.every(o => Math.hypot(o.x - x, o.z - z) > 2.8)) continue; const s = .8 + R() * .6; sp.pine.push({ x, z, s, y: R() * 6 }); spots.push({ x, z }); colliders.push({ x, z, r: .4 * s }); }
   for (let i = 0; i < 900 && sp.rock.length < 46; i++) { const x = (R() - .5) * 120, z = (R() - .5) * 130, h = portHeight(x, z); if (h < -1.6 || h > 2.2 || !open(x, z, .8) || Math.hypot(x - arena.x, z - arena.z) < 15 || Object.values(pts).some(p => Math.hypot(x - p.x, z - p.z) < 5) || (h < 0 && R() < .6)) continue; const s = .35 + R() * .7; sp.rock.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: s }); }
+  { const wide = o => Math.hypot(o.x - FOGC.x, o.z - FOGC.z) > FOGC.r + 1.5; sp.rock = sp.rock.filter(wide); const near = new Set(sp.pine.filter(o => line(o.x, o.z).d < 3.4 || Math.hypot(o.x + 2, o.z - 22) < 4.5)); sp.pine = sp.pine.filter(o => !near.has(o)); const cut = [...near], keep = colliders.filter(o => wide(o) && !cut.some(p => p.x === o.x && p.z === o.z)); colliders.length = 0; colliders.push(...keep); }
   for (let i = 0; i < 2600; i++) { const x = (R() - .5) * 132, z = (R() - .5) * 142; if (portHeight(x, z) < 1.35 || !open(x, z, 0)) continue; (R() < .16 ? sp.flower : sp.tuft).push({ x, z, s: .7 + R() * .8, y: R() * 6 }); }
   plant(scene, { pine, rock: flora.rock(), tuft: flora.tuft(), flower: flora.flower() }, sp, mat, ['tuft', 'flower']);
 
@@ -82,13 +89,15 @@ function buildPort(scene) {
   for (const [rx, rz, ry] of rocks) { const m = add(merge([...Array(9)].map((_, i) => part(new THREE.DodecahedronGeometry(.34 + (i % 3) * .1), i % 2 ? '#6f6d6c' : '#8a867e', { p: [Math.cos(i * .7) * 2.05, -.42 - (i % 2) * .16, Math.sin(i * .7) * 2.05], s: [1.2, .8, 1.1], r: [i, i * 2, 0] })), true), rx, rz, 0, 0, ry); m.castShadow = false; }
   // 水の印
   const staff = (c) => merge([part(box(.36, 4.4, .14), '#fbf8ee', { p: [0, 1, 0] }), ...[...Array(11)].map((_, i) => part(box(i % 5 ? .2 : .34, .1, .16), c, { p: [i % 5 ? -.07 : 0, -.9 + i * .4, 0] })), part(box(.16, 4.4, .16), '#6b4a31', { p: [0, 1, .15] })], true);
-  add(staff('#1f5c78'), 37.4, 31.5, -.9, .5, -.9); add(staff('#a3372a'), 25.6, -40.4, 2.6, .5, -.4);
+  add(staff('#1f5c78'), 40.7, 32, 2.05, .5, .1); add(staff('#a3372a'), 25.6, -40.4, 2.6, .5, -.4);
   add(merge([0, 1, 2, 3, 4].map(i => part(box(3.4, .5, .9), i % 2 ? '#a59d8f' : '#8f897d', { p: [0, .9 - i * .46, -i * .85] })), true), -47, 22.4, 0, 0, .35);
   add(merge([part(box(2.2, 1.3, .1), '#e9d9ae', { p: [0, 1.4, 0] }), part(box(2.4, .12, .16), '#6b4a31', { p: [0, 2.08, 0] }), part(box(.9, .5, .04), '#7fb0b8', { p: [.1, 1.4, -.06] }), part(box(.12, .12, .05), '#d5301f', { p: [.05, 1.42, -.09] }), ...[-1, 1].map(s => part(box(.12, 2.1, .12), '#6b4a31', { p: [s * 1.1, 1.05, 0] }))], true), -4, 40 - 3.2, 0, 0);
   // かもめ
   const gull = merge([part(ico(.22), '#fbf9f2', { s: [.7, .6, 1.5] }), part(box(1.0, .05, .3), '#fbf9f2', { p: [.55, .06, 0], r: [0, .2, .3] }), part(box(1.0, .05, .3), '#fbf9f2', { p: [-.55, .06, 0], r: [0, -.2, -.3] }), part(box(.3, .055, .2), '#4a525a', { p: [1.05, .24, -.08], r: [0, .3, .3] }), part(box(.3, .055, .2), '#4a525a', { p: [-1.05, .24, -.08], r: [0, -.3, -.3] })], true), gulls = [0, 1, 2, 3, 4].map(() => { const m = new THREE.Mesh(gull, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(m); return m; });
   const afloat = [[px + 2.4, 11], [37, 20], [28, -36]];
-  return { sea, update(t) {
+  // 堤の内側には水を出さない(嵐の夜)
+  const open0 = aH.slice(), shut = aH.slice(); for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); if (inner(x, z - .55) && aH[i] < 2.75) shut[i] = 99; }
+  return { sea, guard(on) { geo.attributes.aH.array.set(on ? shut : open0); geo.attributes.aH.needsUpdate = true; }, update(t) {
     sea.position.y = tide.y; boats.forEach((b, i) => { const [x, z] = afloat[i], g = portHeight(x, z) + .1, y = Math.max(g, tide.y - .1); b.position.y = y + (y > g ? Math.sin(t * 1.4 + i) * .06 : 0); b.rotation.z = y > g ? Math.sin(t * 1.1 + i * 2) * .05 : .12; });
     gulls.forEach((g, i) => { const a = t * (.16 + i * .02) + i * 1.3, r = 17 + i * 5; g.position.set(BX - 8 + Math.cos(a) * r, 10.5 + i * 1.4 + Math.sin(t * .7 + i) * .7, -14 + Math.sin(a) * r); g.rotation.set(0, -a, .25); g.scale.y = 1 + Math.sin(t * 5 + i) * .3; });
   } };
