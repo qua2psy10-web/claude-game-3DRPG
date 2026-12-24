@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>白地図の測量士</title>
-<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架け、上流で水の分け方を決め、川下の町で境界の杭を抜く。三章で完結する。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
+<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架け、上流で水の分け方を決め、川下の町で境界の杭を抜く。三章で完結し、大水の夜を走る外伝が付く。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -17,8 +17,9 @@
     <div id="hp"><i></i></div><div id="xp"><i></i></div>
     <div id="goal"><svg id="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L17 18L10 14L3 18Z"/></svg><span id="gtext"></span></div>
     <div id="mats"></div>
+    <div id="flood"><div class="t"><i class="w"></i><span class="b"></span><i class="p"></i></div><b id="fl"></b></div>
   </section>
-  <button id="mini" aria-label="野帳を開く"><canvas id="minicv" width="220" height="220"></canvas><span>野帳</span></button>
+  <button id="mini" aria-label="野帳を開く"><canvas id="minicv" width="220" height="220"></canvas><span id="minit">野帳</span></button>
   <div id="boss" hidden><b id="bname">クロウ</b><div><i></i></div></div>
   <button id="act" hidden></button>
   <div id="btns">
@@ -39,6 +40,7 @@
     <p id="loading">地形を描いています…</p>
     <div id="menu" hidden>
       <button id="cont" hidden>つづきから</button>
+      <button id="extra" hidden>外伝　七月二日の使い</button>
       <button id="new">はじめる</button>
     </div>
     <form id="nameform" hidden><label for="nameinput">見習い測量士の名前</label><div><input id="nameinput" maxlength="8" value="ハル" autocomplete="off"><button>決める</button></div></form>

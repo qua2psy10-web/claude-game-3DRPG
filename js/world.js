@@ -77,12 +77,12 @@ export function surveyed(x, z) {
   }
   return s;
 }
-export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 } };
+export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 }, uNight: { value: 0 } };
 const wobbleAt = (x, z, t) => (Math.sin(x * 0.35 + t * 1.1) * Math.cos(z * 0.3 + t * 0.8)) * 0.5 * smooth(4, 14, Math.hypot(x, z + 24));
 export function groundY(x, z) { return blue() ? height(x, z) : height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
 
 const GLSL = `
-uniform vec4 uS[8]; uniform float uTime, uBlue;
+uniform vec4 uS[8]; uniform float uTime, uBlue, uNight;
 float zcf(float x){ return -10. + 4.*(cos(x*.055)-1.); }
 float surv(vec2 p){ float s=0.;
   for(int i=0;i<8;i++){ vec4 c=uS[i]; if(c.z<=0.) continue;
@@ -95,7 +95,7 @@ float wob(vec2 p){ return (1.-uBlue)*sin(p.x*.35+uTime*1.1)*cos(p.y*.3+uTime*.8)
 // 既存の材質に「未測量なら紙になる」処理を足す
 export function paperize(mat, terrain = false, wet = false, live = false) {   // live: 土地がゆるむと伸びる草木
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue;
+    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue; sh.uniforms.uNight = uniforms.uNight;
     sh.vertexShader = 'varying vec3 vW;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -133,7 +133,7 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       ` : `pc = uBlue>.5 ? mix(vec3(.035,.13,.34), vec3(.34,.55,.85), smoothstep(.02,.55,lum)) : pc*(.62 + .42*smoothstep(.03,.5,lum));`}
       ${wet ? `vec2 q = vW.xz + vec2(sin(vW.z*.9+uTime)*.35, sin(vW.x*.7-uTime*.8)*.35);   // さざ波
         float rp = sin(q.y*1.7+sin(q.x*.8+uTime*.7)*1.3-uTime*1.4)*sin(q.x*1.1+sin(q.y*.5)*1.6+uTime*.5);
-        outgoingLight = mix(outgoingLight, outgoingLight*.82, smoothstep(-.2,-.75,rp)); outgoingLight = mix(outgoingLight, vec3(.86,.96,.95), smoothstep(.78,.86,rp)*.75);` : ''}
+        outgoingLight = mix(outgoingLight, outgoingLight*.82, smoothstep(-.2,-.75,rp)); outgoingLight = mix(outgoingLight, vec3(.86,.96,.95)*(1.-uNight*.8), smoothstep(.78,.86,rp)*.75);` : ''}
       outgoingLight = mix(pc, outgoingLight, smoothstep(.45,.55,sv));
       ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9);` : ''}
       #include <opaque_fragment>`);
@@ -287,6 +287,7 @@ function buildValley(scene) {
 AREAS.valley = { height: valleyHeight, color: valleyColor, build: buildValley };
 
 // ---- 土地の出入り。一度作った土地は取っておく ----
+export const dark = { night: 0, dawn: 0, far: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面
 const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
@@ -312,11 +313,13 @@ export function buildWorld(scene) {
   scene.add(clouds);
 
   const skyA = [C('#ece8dc'), C('#dbe9e6')], skyB = [C('#dcdccf'), C('#6fb1cf')];
+  const nightA = [C('#141d2c'), C('#c9bfb4')], nightB = [C('#070b14'), C('#8d9cab')];
   const inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, ink = 0;
   return {
     update(dt, target, p, inked = 0) {   // inked: 青図の空
       uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); ink += (inked - ink) * Math.min(1, dt * (blue() ? .8 : 9));
       sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, ink); sky.material.uniforms.b.value.lerp(inkB, ink);
+      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.dawn ? 28 : dark.far ? 36 : 12 : 34; scene.fog.far = dark.night ? dark.dawn ? 108 : dark.far ? 125 : 58 : 104;
       scene.fog.color.copy(sky.material.uniforms.a.value); sky.position.set(p.x, 0, p.z); clouds.position.set(p.x * .8, 0, p.z * .8); clouds.rotation.y += dt * .004;
       built[area].update?.(uniforms.uTime.value, dt);
     },
