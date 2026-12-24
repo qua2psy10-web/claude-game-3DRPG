@@ -73,15 +73,20 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #ask button:hover{background:#fff}#ask small{display:block;font:600 15px/1.4 var(--hand);color:#575043}
 
 /* 測量 */
-#level{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100% - 28px));background:var(--paper);box-shadow:0 0 0 2px var(--ink),0 6px 18px #0003;border-radius:6px;padding:16px;text-align:center}
-#level h2{font:400 24px var(--disp)}#level h2 small{font:600 16px var(--hand);margin-left:12px}
-#level p{font-size:14px;margin:8px 0}
+.inst{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100% - 28px));background:var(--paper);box-shadow:0 0 0 2px var(--ink),0 6px 18px #0003;border-radius:6px;padding:16px;text-align:center}
+.inst h2{font:400 24px var(--disp)}.inst h2 small{font:600 16px var(--hand);margin-left:12px}
+.inst p{font-size:14px;margin:8px 0}
 #tube{position:relative;height:54px;margin-top:10px;border-radius:27px;background:linear-gradient(#e9f57f,#b7d63a 55%,#d8ec6a);box-shadow:inset 0 0 0 3px var(--ink),0 0 0 6px #b9b2a2,0 0 0 8px var(--ink);overflow:hidden}
 #tube::before{content:"";position:absolute;left:calc(50% - 35px);width:70px;inset-block:3px;border-inline:3px solid var(--ink);z-index:1}
 #bubble{position:absolute;top:9px;width:58px;height:36px;margin-left:-29px;border-radius:50%;background:radial-gradient(ellipse at 40% 28%,#fff,#f4fbc6 45%,#dcef8c);box-shadow:0 0 0 1.5px #7d922a}
-#reads{display:flex;gap:8px;list-style:none;margin:0 0 10px;padding:0}#reads li{flex:1;background:#e7e2d2;border-radius:3px;font-weight:700;font-size:15px;padding:4px}
-#reads .g{background:var(--green);color:#fff}#reads .m{background:var(--gold)}#reads .b{background:#e9a99f}
-#lvbtn{width:100%;min-height:60px;background:var(--red);color:#fff;font-size:22px;border-radius:4px;touch-action:none}
+.inst ul{display:flex;gap:8px;list-style:none;margin:0 0 10px;padding:0}.inst ul li{flex:1;background:#e7e2d2;border-radius:3px;font-weight:700;font-size:15px;padding:4px}
+.inst ul .g{background:var(--green);color:#fff}.inst ul .m{background:var(--gold)}.inst ul .b{background:#e9a99f}
+.inst button{width:100%;min-height:60px;background:var(--red);color:#fff;font-size:22px;border-radius:4px;touch-action:none}
+
+#rodcv{display:block;width:100%;height:auto;margin-top:8px;border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
+@media(max-height:480px){#rod{width:min(640px,calc(100% - 28px));display:grid;grid-template-columns:1.15fr 1fr;gap:4px 14px;align-items:center}#rod h2,#rod p{grid-column:2;margin:0}#rod canvas{grid-column:1;grid-row:1/5;margin:0}#rod ul{grid-column:2;margin:0}#rod button{grid-column:2;min-height:50px}}
+#ex{font:600 16px/1.7 var(--hand)}
+#act.chan{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat}
 
 /* 野帳と設計台 */
 .sheet{position:fixed;inset:max(10px,2vh) max(10px,calc(50vw - 490px));background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px;background-image:linear-gradient(#bcd3d688 1px,transparent 1px),linear-gradient(90deg,#bcd3d688 1px,transparent 1px);border:9px solid var(--green);border-radius:8px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;box-shadow:0 8px 30px #0005}
@@ -101,7 +106,7 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #notes dl,#es{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0}dd{margin:0;text-align:right}
 #notes button{background:var(--green);color:#fff;border-radius:4px;padding:0 14px;margin:8px 8px 0 0}
 @media(max-width:680px){.spread{grid-template-columns:minmax(0,1fr)}#face{width:76px;height:76px}#line{font-size:17px}#boss{top:150px;width:60vw}}
-@media(max-height:480px){#btns{transform:scale(.86);transform-origin:100% 100%}#act{bottom:20%}#talk{min-height:104px;bottom:8px}#face{width:84px;height:84px}#toast{top:16px}h1{top:4vh}#level{bottom:8px;padding:10px}#level p{margin:4px}}
+@media(max-height:480px){#btns{transform:scale(.86);transform-origin:100% 100%}#act{bottom:20%}#talk{min-height:104px;bottom:8px}#face{width:84px;height:84px}#toast{top:16px}h1{top:4vh}.inst{bottom:8px;padding:10px}.inst p{margin:4px}}
 
 /* 章の終わり */
 #end{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;background:#174a39e6;touch-action:pan-y}

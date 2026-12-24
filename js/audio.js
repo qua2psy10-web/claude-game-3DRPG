@@ -1,6 +1,6 @@
 // 音はすべてその場で合成する。物語が進むと曲の楽器が増える。
 let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0;
-export const audio = { layers: 1, battle: false, muted: false };
+export const audio = { theme: 0, layers: 1, battle: false, muted: false };
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
 export function startAudio() {
@@ -34,11 +34,17 @@ const PLUCK = [62, 0, 0, 69, 0, 0, 67, 0, 64, 0, 0, 71, 0, 0, 69, 0, 59, 0, 0, 6
 const BASS = [38, 0, 0, 0, 45, 0, 0, 0, 40, 0, 0, 0, 47, 0, 0, 0, 43, 0, 0, 0, 38, 0, 0, 0, 45, 0, 0, 0, 45, 0, 40, 0];
 const FLUTE = [74, 0, 0, 76, 78, 0, 81, 0, 0, 0, 83, 0, 81, 0, 78, 0, 79, 0, 0, 78, 74, 0, 71, 0, 73, 0, 0, 0, 76, 0, 0, 0];
 const HARP = [62, 66, 69, 74, 69, 66, 62, 66, 64, 67, 71, 76, 71, 67, 64, 67, 59, 62, 67, 71, 67, 62, 59, 62, 57, 61, 64, 69, 64, 61, 57, 61];
+// 川上の曲(ミ・ソ・ラ・シ・レ)
+const SONGS = [[PLUCK, BASS, FLUTE, HARP], [
+  [64, 0, 67, 0, 0, 71, 0, 0, 69, 0, 67, 0, 0, 64, 0, 0, 62, 0, 67, 0, 0, 69, 0, 0, 71, 0, 0, 74, 0, 0, 71, 0],
+  [40, 0, 0, 0, 0, 0, 47, 0, 45, 0, 0, 0, 0, 0, 40, 0, 43, 0, 0, 0, 0, 0, 38, 0, 47, 0, 0, 0, 0, 0, 35, 0],
+  [76, 0, 0, 0, 79, 0, 83, 0, 81, 0, 0, 79, 76, 0, 0, 0, 74, 0, 0, 0, 79, 0, 81, 0, 83, 0, 0, 0, 0, 0, 0, 0],
+  [64, 71, 76, 71, 67, 71, 76, 71, 69, 72, 76, 72, 69, 64, 69, 72, 67, 71, 74, 71, 62, 67, 71, 67, 59, 66, 71, 66, 62, 66, 71, 74]]];
 function schedule() {
   if (!ac || ac.state !== 'running') return;
   if (next < ac.currentTime - .5) next = ac.currentTime + .05;
   while (next < ac.currentTime + .2) {
-    const i = step % 32, t = next, L = audio.layers, m = musicBus;
+    const i = step % 32, t = next, L = audio.layers, m = musicBus, [PLUCK, BASS, FLUTE, HARP] = SONGS[audio.theme];
     if (PLUCK[i]) { tone(m, midi(PLUCK[i]), t, 1.3, .2, 'triangle'); tone(m, midi(PLUCK[i]) * 2, t, .35, .05, 'square', { lp: 2400 }); }
     if (L >= 2 && BASS[i]) tone(m, midi(BASS[i]), t, 1.4, .3, 'sine', { a: .02 });
     if (L >= 3) { tone(m, midi(HARP[i]) * 2, t, .6, .05); if (i % 4 === 2) hiss(m, t, .06, .06, 6000, .8); if (i % 8 === 0) tone(m, 95, t, .22, .28, 'sine', { slide: 48 }); }
@@ -67,6 +73,7 @@ export function sfx(n) {
     down: () => { tone(b, 330, t, .5, .2, 'sine', { slide: 700 }); hiss(b, t, .4, .14, 2600, .5); },
     warn: () => tone(b, 880, t, .1, .14, 'square', { lp: 2000 }),
     slam: () => { tone(b, 90, t, .5, .7, 'sine', { slide: 32 }); hiss(b, t, .35, .4, 300, .5); },
+    splash: () => { hiss(b, t, .4, .32, 900, .5); tone(b, 180, t, .3, .2, 'sine', { slide: 420 }); },
     eat: () => { hiss(b, t, .06, .2, 1500); hiss(b, t + .12, .06, .2, 1500); tone(b, 660, t + .25, .25, .18); },
   })[n]?.();
 }

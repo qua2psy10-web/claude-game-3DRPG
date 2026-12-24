@@ -59,6 +59,34 @@ export function hitLevel() {
 }
 $('lvbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitLevel(); });
 
+// ---- 標尺の読み: 揺れる標尺の、いちばん小さい読みを取る(後視と前視の2回) ----
+export const rod = { on: false, t: 0, tilt: 0, base: [1, 1], reads: [], freeze: 0, done: null };
+export function startRod(name, bs, fs) {
+  Object.assign(rod, { on: true, t: Math.random() * 6, base: [bs, fs], reads: [], freeze: 0 });
+  $('rodname').textContent = name; $('rreads').replaceChildren(el('li', '', '後視(基準のほう)'), el('li', '', '前視(測る点)')); $('rod').hidden = false; $('rodbtn').focus({ preventScroll: true });
+  return new Promise(r => rod.done = r);
+}
+const reading = () => rod.base[Math.min(rod.reads.length, 1)] + rod.tilt ** 2 * .06;
+function drawRod(v) {
+  const c = $('rodcv'), g = c.getContext('2d'), W = c.width, H = c.height, k = 1500; g.fillStyle = '#12201c'; g.fillRect(0, 0, W, H);
+  g.save(); g.beginPath(); g.arc(W / 2, H / 2, H * .49, 0, 7); g.clip(); const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#d6e6e4'); sky.addColorStop(1, '#a8c48a'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H / 2); g.rotate(rod.tilt * .09); g.fillStyle = '#fffdf4'; g.fillRect(-62, -H, 124, H * 2);   // 1cm目盛の標尺
+  const lo = Math.floor((v - .2) * 100), hi = Math.ceil((v + .2) * 100); g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let i = lo; i <= hi; i++) { const y = (v - i / 100) * k, dm = Math.floor(i / 10), red = Math.floor(i / 100) % 2; g.fillStyle = red ? '#c42a1b' : '#1d1a16'; if (((i % 2) + 2) % 2 === 0) g.fillRect(-62 + (i % 10 < 5 ? 0 : 26), y - k / 100, i % 10 === 0 ? 56 : 36, k / 100); if (i % 10 === 0) { g.font = '700 44px sans-serif'; g.fillText((dm / 10).toFixed(1), -2, y - 26); g.fillRect(-62, y - 1.5, 124, 3); } }
+  g.restore(); g.strokeStyle = '#14100c'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - H * .49, H / 2); g.lineTo(W / 2 + H * .49, H / 2); g.moveTo(W / 2, 12); g.lineTo(W / 2, H - 12); for (const y of [-80, 80]) { g.moveTo(W / 2 - 34, H / 2 + y); g.lineTo(W / 2 + 34, H / 2 + y); } g.stroke();
+  g.fillStyle = '#f6f3e8'; g.font = '700 26px sans-serif'; g.textAlign = 'left'; g.fillText('読み', 636, 170); g.font = '700 50px sans-serif'; g.fillText(v.toFixed(3), 636, 218); g.font = '700 26px sans-serif'; g.fillText(rod.reads.length ? '前視' : '後視', 40, 200);
+}
+export function tickRod(dt) {
+  if (!rod.on) return;
+  if (rod.freeze > 0) { rod.freeze -= dt; if (rod.freeze <= 0 && rod.reads.length >= 2) { rod.on = false; $('rod').hidden = true; rod.done(Math.max(1, Math.round((rod.reads[0] + rod.reads[1]) / 2))); } return; }
+  rod.t += dt * (1.55 + rod.reads.length * .35); rod.tilt = Math.sin(rod.t) * .85 + Math.sin(rod.t * .43 + 1) * .15; drawRod(reading());
+}
+export function hitRod() {
+  if (!rod.on || rod.freeze > 0) return; const i = rod.reads.length, mm = Math.round(rod.tilt ** 2 * 60), li = $('rreads').children[i];
+  li.textContent = `${i ? '前視' : '後視'} ${reading().toFixed(3)}　誤差${mm}mm`; li.className = mm <= 3 ? 'g' : mm <= 8 ? 'm' : 'b'; rod.reads.push(mm); sfx(mm <= 3 ? 'good' : 'ok'); rod.freeze = .7;
+}
+$('rodbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitRod(); });
+
 // ---- 橋の設計台 ----
 export function design(S, span, depth) {
   return new Promise(res => {
