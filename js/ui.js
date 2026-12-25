@@ -161,6 +161,31 @@ export function hitGauge() {
 }
 $('ggbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitGauge(); });
 
+// ---- 潮を読む: 波で水ぎわが上下する。赤い線が、上と下のまん中に来たら押す ----
+export const shio = { on: false, t: 0, y: 0, freeze: 0, done: null, mm: 0, miss: 0 };
+export function startShio(name, o = {}) {   // o: {v: 目盛りのまん中の値, night: 夜の色, amp: 波の大きさ(m), faded: 目盛りの塗りがはげている}
+  Object.assign(shio, { on: true, t: Math.random() * 3, freeze: 0, mm: 0, miss: 0, o: { v: 0, amp: .16, ...o }, hi: 0, lo: 0 }); $('shname').textContent = name; const li = $('shreads').firstElementChild; li.textContent = '波が上と下で折りかえすのを見る'; li.className = ''; $('sh').hidden = false; drawShio(); $('shbtn').focus({ preventScroll: true }); return new Promise(d => shio.done = d);
+}
+const swell = t => Math.sin(t) * .86 + Math.sin(t * 2.3 + 1) * .14;
+function drawShio() {
+  const c = $('shcv'), g = c.getContext('2d'), W = c.width, H = c.height, k = 700, mid = H * .52, { v, night, faded, amp } = shio.o, y0 = mid - shio.y * k; const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, night ? '#101c30' : '#cfe3e6'); s.addColorStop(1, night ? '#22384f' : '#f0e6cf'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  if (night) { g.fillStyle = '#f7efcf'; g.beginPath(); g.arc(W - 110, 74, 34, 0, 7); g.fill(); g.fillStyle = '#ffd27a'; for (let i = 0; i < 9; i++) g.fillRect(40 + i * 27 + (i % 3) * 7, 108 + (i % 2) * 9, 7, 7); }
+  g.fillStyle = '#6b4a31'; g.fillRect(W / 2 - 76, 0, 152, H); g.fillStyle = '#fffdf4'; g.fillRect(W / 2 - 66, 0, 132, H);
+  g.textBaseline = 'middle'; g.textAlign = 'left'; for (let i = -14; i <= 14; i++) { const q = Math.round((v + i * .02) * 50) / 50, yy = mid - (q - v) * k, big = Math.round(q * 50) % 5 === 0; if (yy < -20 || yy > H + 20) continue; g.fillStyle = i % 2 ? '#1f6f9a' : '#26231d'; g.globalAlpha = faded && (i * 7 + 21) % 5 < 2 ? .22 : 1; g.fillRect(W / 2 - 66, yy - 3, big ? 62 : 36, 6); if (big) { g.font = '800 30px sans-serif'; g.fillText(q.toFixed(1), W / 2 + 8, yy); } g.globalAlpha = 1; }
+  const wave = (dy, col, al) => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 20) g.lineTo(x, y0 + dy + Math.sin(x * .021 + shio.t * 1.7 + dy) * 5 * (Math.abs(x - W / 2) > 70 ? 1 : .15)); g.lineTo(W, H); g.fill(); g.globalAlpha = 1; }; wave(0, night ? '#2a6486' : '#4f9fb0', .82); wave(26, night ? '#1b4a68' : '#3b87a0', .55);
+  const line = (yy, col, w, x0) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, yy); g.lineTo(W - x0, yy); g.stroke(); }; for (const e of [1, -1]) { const yy = mid - e * amp * k; g.setLineDash([14, 10]); line(yy, night ? '#dfe9f3aa' : '#26231d88', 3, 120); g.setLineDash([]); g.fillStyle = night ? '#dfe9f3' : '#26231d'; g.font = '700 24px sans-serif'; g.textAlign = 'right'; g.fillText(e > 0 ? '上' : '下', 104, yy); }
+  line(y0, shio.freeze > 0 ? (shio.mm <= 40 ? '#ffd45e' : '#999') : '#ff4a2c', 7, 130); g.fillStyle = '#ff4a2c'; for (const x of [130, W - 130]) { g.beginPath(); g.arc(x, y0, 11, 0, 7); g.fill(); }
+}
+export function tickShio(dt) {
+  if (!shio.on) return; if (shio.freeze > 0) { shio.freeze -= dt; if (shio.freeze <= 0 && shio.mm <= 60) { shio.on = false; $('sh').hidden = true; shio.done(shio.mm); } return; }
+  shio.t += dt * 2.1; shio.y = swell(shio.t) * shio.o.amp; drawShio();
+}
+export function hitShio() {
+  if (!shio.on || shio.freeze > 0) return; const e = shio.y, li = $('shreads').firstElementChild; shio.mm = Math.max(1, Math.round(Math.abs(e) * 1000 * .75)); const ok = shio.mm <= 60; if (ok) { li.textContent = `ずれ ${shio.mm}mm　${shio.mm <= 12 ? '見事な読みだ' : shio.mm <= 32 ? '十分な読みだ' : '粗いが、使える'}`; li.className = shio.mm <= 12 ? 'g' : shio.mm <= 32 ? 'm' : 'b'; } else { shio.miss++; li.textContent = e > 0 ? '波の山だった。もう一度' : '波の谷だった。もう一度'; li.className = 'b'; }
+  sfx(ok ? shio.mm <= 32 ? 'good' : 'ok' : 'hurt'); shio.freeze = ok ? .9 : .7; drawShio();
+}
+$('shbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitShio(); });
+
 // ---- 野帳の余白: 三つの点を通る線を下まで延ばし、くずれる時刻を読む。横は朝四時からの時間、縦は一寸にかかった時間 ----
 export const margin = { on: false, end: 30, freeze: 0, done: null, miss: 0, ok: false };
 const MGP = [[0, 24], [12, 12], [18, 6]], mgx = t => 92 + t * 21.6, mgy = h => 46 + (24 - h) * 12.6, mgAt = t => 24 * (1 - t / margin.end), mgHit = ([t, h]) => Math.abs(mgAt(t) - h) < .45;

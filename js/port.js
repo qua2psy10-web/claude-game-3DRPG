@@ -4,7 +4,7 @@ import { part, merge } from './geo.js';
 import { AREAS, colliders, fbm, noise, smooth, lerp, rng, pathDist, makeGround, plant, flora, house, paperize, height } from './world.js';
 
 export const BX = 14;                                     // 橋の中心線
-export const DECK = { south: 21, a: -9, b: -12, north: -39, lo: 3, hi: 3.48, half: 1.6 };   // 町側 south→a、島側 b→north
+export const DECK = { south: 21, a: -9, b: -12, north: -43, lo: 3, hi: 3.48, half: 1.6 };   // 町側 south→a、島側 b→north
 export const PORT = {
   pier: { x: -38, z: 19 }, office: { x: 5, z: 31 }, bm1: { x: 4.5, z: 22 }, bm2: { x: 4, z: -47 },
   pts: { p1: { x: -14, z: 1, name: '貝がらの州' }, p2: { x: -32, z: -26, name: '沖の州' }, p3: { x: -9, z: -30, name: '島の岩場' } },
@@ -21,11 +21,11 @@ export const inner = (x, z) => { if (x < -40 || x > 32 || z > 47) return false; 
 export const LOWT = -1.95, HIGHT = .22, FLOOR = -1.25;     // 引き潮と満ち潮の水面、干潟の高さ
 export const tide = { y: LOWT };
 const { pts, arena, rocks } = PORT;
-const shore = x => 13.5 + 2.2 * Math.sin(x * .07 + 1) + (fbm(x * .1, 3) - .5) * 3;   // 町の岸の線
-const isle = (x, z) => Math.hypot((x - 8) / 1.35, z + 58) + (fbm(x * .09 + 4, z * .09) - .5) * 4;  // 島の中心からの遠さ
+export const shore = x => 13.5 + 2.2 * Math.sin(x * .07 + 1) + (fbm(x * .1, 3) - .5) * 3;   // 町の岸の線
+export const isle = (x, z) => Math.hypot((x - 8) / 1.35, z + 58) + (fbm(x * .09 + 4, z * .09) - .5) * 4;  // 島の中心からの遠さ
 const river = z => 42 + 3 * Math.sin(z * .06);
 const FLATS = [[5, 31, 1.75, 11, 17], [4, -47, 1.7, 4, 9], [-38, 22, 1.3, 4, 9], [-20, 34, 1.9, 9, 16], [BX, 24, 3, 2.6, 7.5], [BX, -42, 3.45, 2.8, 6.5], [-46, 26, 1.4, 3, 7], [4.5, 22, 1.1, 1.7, 4.6]];
-function portHeight(x, z) {
+export function portHeight(x, z) {
   // 海の底と干潟
   const deep = Math.max(smooth(47, 56, Math.abs(x + 4)), smooth(-34, -50, z) * smooth(16, 27, isle(x, z)));
   let h = lerp(FLOOR + (fbm(x * .13 + 7, z * .13) - .5) * .42 + noise(x * .9, z * .9) * .05, -4.5, deep);
@@ -42,7 +42,7 @@ function portHeight(x, z) {
   for (const [fx, fz, fh, a, b] of FLATS) if (fz < 0) is = lerp(fh, is, smooth(a, b, Math.hypot(x - fx, z - fz)));
   return lerp(is, h, smooth(15.5, 20.5, isle(x, z)));
 }
-const PATHS = [[[-38, 18], [-30, 26], [-20, 30], [-6, 31], [5, 29], [BX, 25]], [[5, 29], [2.4, 24], [1, 16], [-4, 11]], [[5, 31], [16, 36], [30, 36]], [[-20, 30], [-16, 44]], [[BX, -41], [9, -45], [4, -46], [-3, -42]], [[4, -46], [12, -52], [23, -44]]];
+export const PATHS = [[[-38, 18], [-30, 26], [-20, 30], [-6, 31], [5, 29], [BX, 25]], [[5, 29], [2.4, 24], [1, 16], [-4, 11]], [[5, 31], [16, 36], [30, 36]], [[-20, 30], [-16, 44]], [[BX, -41], [9, -45], [4, -46], [-3, -42]], [[4, -46], [12, -52], [23, -44]]];
 const C = n => new THREE.Color(n), COL = { g: C('#7ea356'), g2: C('#a3bb63'), sand: C('#e2cf9e'), wet: C('#c2a97c'), wet2: C('#ad9a78'), rock: C('#7f7d7c'), rock2: C('#9b968d'), dirt: C('#d2b283'), deep: C('#2f6f80') };
 function portColor(x, z, out) {
   const h = height(x, z), n = fbm(x * .12 + 5, z * .12 + 1), e = .6, sl = Math.hypot(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)) / (2 * e);
