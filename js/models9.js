@@ -24,8 +24,8 @@ export function makeNawa() {
   const L = [part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .032, 6), '#b9924e'), ...[0, W].flatMap(x => [part(cyl(.055, .08, 1.9, 7), '#7d5a3d', { p: [x, .9, 0] }), part(tor(.075, .035), '#b9924e', { p: [x, 1.52, 0], r: [1.57, 0, 0] })])];
   KNOTS.forEach((x, i) => L.push(part(sph(i > 23 ? .085 : .05, 8, 6), i > 23 ? '#b0452f' : '#8d6a34', { p: [x, sag(x), 0], s: [.8, 1.15, 1.1] }))); g.add(mk(L)); g.width = W; return g;
 }
-// ニゴリ: 濁った水から湧く泥のかたまり
-export function makeNigori() {
+// オドミ: 濁った水から湧く泥のかたまり
+export function makeOdomi() {
   const g = new THREE.Group(), pts = [[.98, 0], [.92, .1], [.6, .2], [.52, .5], [.58, .82], [.5, 1.1], [.28, 1.28], [0, 1.33]].map(p => new THREE.Vector2(...p)), L = [part(new THREE.LatheGeometry(pts, 18), '#93a08d'), part(tor(.86, .05), '#c5cdb6', { p: [0, .12, 0], r: [1.57, 0, 0] }), part(tor(.56, .035), '#6f7f70', { p: [0, .38, 0], r: [1.6, 0, 0] })];
   for (let i = 0; i < 7; i++) { const a = i * .9; L.push(part(sph(.09 + (i % 3) * .03, 7, 5), i % 2 ? '#7d776c' : '#a69a86', { p: [Math.cos(a) * .82, .1, Math.sin(a) * .82] })); }   // 流れてきた小石
   for (const s of [-1, 1]) L.push(part(sph(.12, 10, 8), '#fbf5e2', { p: [s * .21, .88, .49], s: [1, 1.25, .5] }), part(sph(.06, 8, 8), '#1d1a16', { p: [s * .2, .87, .55] }), part(sph(.13, 8, 6), '#93a08d', { p: [s * .72, .52, .12], s: [1.5, .7, .8], r: [0, 0, s * -.5] })); L.push(part(sph(.1, 10, 6), '#3f4a40', { p: [0, .62, .54], s: [1.1, .7, .4] }));

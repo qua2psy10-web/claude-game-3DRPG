@@ -13,13 +13,13 @@ import { NIGHT } from './night.js';
 import { sea1 } from './sea1.js';
 import { sea2 } from './sea2.js';
 import { sea3 } from './sea3.js';
-import { white1 } from './white1.js'; import { white2 } from './white2.js';
+import { white1 } from './white1.js'; import { white2 } from './white2.js'; import { white3 } from './white3.js';
 import { makeStaff, makeWrapped } from './models8.js';
 import { PORT } from './port.js';
 import { makeLantern } from './models4.js';
 import { makeMotoi } from './models7.js';
 import { audio, startAudio, setMute, sfx } from './audio.js';
-import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tug, tickTug, hitTug, mark, tickMark, hitMark, tapTalk, design } from './ui.js';
+import { $, ui, say, ask, toast, banner, fade, wait, level, startLevel, tickLevel, hitLevel, rod, tickRod, hitRod, tug, tickTug, hitTug, mark, tickMark, hitMark, gauge, tickGauge, hitGauge, margin, tickMargin, hitMargin, moveMargin, tapTalk, design } from './ui.js';
 
 const KEY = 'hakuchizu-save-1', KEY2 = 'hakuchizu-save-2', DEBUG = location.hash === '#debug';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -27,13 +27,13 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap =
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, sato2: null, deck: false });
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, sato2: null, sato3: null, deck: false });
 let S = fresh(), mode = 'title', slot = KEY;   // slot: 記録の置き場所。第二部だけを遊ぶ人は KEY2
 const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 2490, 2900, 3350, 3840, 4370, 4940, 9e9];
-const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0) + (S.sea2?.tell === 'narabe' ? 20 : 0) + (S.sea3?.zero === 'shima' ? 20 : 0) + (S.sato?.watch === 'naru' ? 20 : 0) + (S.sato2?.show === 'tsugumi' ? 20 : 0);
-const maxFood = () => (S.share === 'ban' ? 5 : 3) + (S.sea2?.tell === 'sen' ? 2 : 0) + (S.sea3?.zero === 'ryo' ? 2 : 0) + (S.sato?.watch === 'muro' ? 2 : 0) + (S.sato2?.show === 'minna' ? 2 : 0);
-const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0) + (S.sea?.joint === 'dan' ? 5 : 0) + (S.sea2?.tell === 'naosu' ? 5 : 0) + (S.sea3?.zero === 'machi' ? 5 : 0) + (S.sato?.watch === 'eda' ? 5 : 0) + (S.sato2?.show === 'matsu' ? 5 : 0);
-const speed = () => 5.6 * (S.bridge === 'rope' ? 1.15 : 1) * (S.sea?.joint === 'saka' ? 1.1 : 1) * (S.sea3?.zero === 'atara' ? 1.08 : 1);
+const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0) + (S.sea2?.tell === 'narabe' ? 20 : 0) + (S.sea3?.zero === 'shima' ? 20 : 0) + (S.sato?.watch === 'naru' ? 20 : 0) + (S.sato2?.show === 'tsugumi' ? 20 : 0) + (S.sato3?.map === 'shiro' ? 20 : 0);
+const maxFood = () => (S.share === 'ban' ? 5 : 3) + (S.sea2?.tell === 'sen' ? 2 : 0) + (S.sea3?.zero === 'ryo' ? 2 : 0) + (S.sato?.watch === 'muro' ? 2 : 0) + (S.sato2?.show === 'minna' ? 2 : 0) + (S.sato3?.map === 'sato' ? 2 : 0);
+const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0) + (S.sea?.joint === 'dan' ? 5 : 0) + (S.sea2?.tell === 'naosu' ? 5 : 0) + (S.sea3?.zero === 'machi' ? 5 : 0) + (S.sato?.watch === 'eda' ? 5 : 0) + (S.sato2?.show === 'matsu' ? 5 : 0) + (S.sato3?.map === 'abunai' ? 5 : 0);
+const speed = () => 5.6 * (S.bridge === 'rope' ? 1.15 : 1) * (S.sea?.joint === 'saka' ? 1.1 : 1) * (S.sea3?.zero === 'atara' ? 1.08 : 1) * (S.sato3?.map === 'noseru' ? 1.08 : 1);
 const readSave = (k = KEY) => { try { const d = JSON.parse(localStorage.getItem(k)); return d?.v === 1 ? { ...fresh(), ...d } : null; } catch { return null; } };
 function save() { if (mode === 'title' || boss) return; S.x = P.x; S.z = P.z; S.deck = W.area === 'port' && P.y > 1.9 && five.deckAt(P.x, P.z) != null; try { localStorage.setItem(slot, JSON.stringify(S)); } catch { /* 保存できない環境でも遊べる */ } }
 
@@ -99,7 +99,7 @@ function num(x, y, z, text, cls = '') {
 }
 
 // ---- 高さと当たり判定 ----
-const night = () => !!W.AREAS[W.area].night, coast = () => W.area === 'port' || W.area === 'ebb', SEAB = ['shio', 'futa', 'moto'], SATOB = ['sora', 'dama'];   // 第二部の土地と主、第三部の主
+const night = () => !!W.AREAS[W.area].night, coast = () => W.area === 'port' || W.area === 'ebb', SEAB = ['shio', 'futa', 'moto'], SATOB = ['sora', 'dama', 'yama'];   // 第二部の土地と主、第三部の主
 const ext = () => coast() ? five : W.area === 'sato' ? six : null;   // 第二部と第三部の土地
 const inGorge = (x, z) => Math.abs(z - W.zc(x)) < HALF + .15;
 const onDeck = (x, z) => bridge && W.area === 'valley' && Math.abs(x) < 1.9 && Math.abs(z - BZ) <= HALF + .25;
@@ -248,9 +248,9 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); startAudio(); fn(); });
 press('bHit', strike); press('bDodge', dodge); press('bEat', eat); press('act', () => doAct()); $('mini').addEventListener('click', () => openBook());
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault(); if (e.repeat) return; keys[k] = true; startAudio();
+  if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault(); if (margin.on && (k === 'arrowleft' || k === 'arrowright')) { e.preventDefault(); moveMargin(margin.end + (k === 'arrowleft' ? -.25 : .25)); return; } if (e.repeat) return; keys[k] = true; startAudio();
   const go = k === ' ' || k === 'enter' || k === 'e';
-  if (mode === 'talk' && !$('talk').hidden) { if (go) { e.preventDefault(); tapTalk(); } return; } if (level.on || rod.on || tug.on || mark.on) { if (go) { e.preventDefault(); if (mark.on) hitMark(); else if (tug.on) hitTug(); else if (rod.on) hitRod(); else hitLevel(); } return; }
+  if (mode === 'talk' && !$('talk').hidden) { if (go) { e.preventDefault(); tapTalk(); } return; } if (level.on || rod.on || tug.on || mark.on || gauge.on || margin.on) { if (go) { e.preventDefault(); if (gauge.on) hitGauge(); else if (margin.on) hitMargin(); else if (mark.on) hitMark(); else if (tug.on) hitTug(); else if (rod.on) hitRod(); else hitLevel(); } return; }
   if (k === 'm' || k === 'escape') { if (!$('book').hidden) closeBook(); else if (!$('design').hidden) $('dsclose').click(); else if (mode === 'play') openBook(); }
   if (mode !== 'play') return; if (k === 'j') strike(); if (k === ' ') dodge(); if (k === 'r') eat(); if (k === 'e' || k === 'enter') doAct();
 });
@@ -498,7 +498,7 @@ function update(dt) {
   audio.battle = !!boss || (live && foes.some(f => ['chase', 'wind', 'rush', 'tired', 'stun'].includes(f.st)));
   if (W.area === 'valley') for (const i of items) if (!i.gone) { const d = hyp(i.x - P.x, i.z - P.z); i.g.visible = d < 70 && S.stage >= 1; if (d < 45) i.g.position.y = W.groundY(i.x, i.z) + .06 + Math.abs(Math.sin(W.uniforms.uTime.value * 2 + i.x)) * .12; }
   for (const k in markers) { const p = W.POINTS[k]; markers[k].visible = S.stage >= 1; markers[k].position.y = W.groundY(p.x, p.z); markers[k].beam.material.opacity = .26 + Math.sin(W.uniforms.uTime.value * 2.5) * .1; }
-  bridge?.tick?.(dt); if (mode === 'survey') { tickLevel(dt); tickRod(dt); tickTug(dt); tickMark(dt); }
+  bridge?.tick?.(dt); if (mode === 'survey') { tickLevel(dt); tickRod(dt); tickTug(dt); tickMark(dt); tickGauge(dt); tickMargin(dt); }
   fx.forEach((f, i) => { if (f.t <= 0) return; f.t -= dt; f.vy -= 9 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; fxM.setMatrixAt(i, Mx.compose(Vx.set(f.x, f.y, f.z), Qx.setFromEuler(Ex.set(f.t * 9, f.t * 7, 0)), Sx.setScalar(Math.max(0, f.t / f.life)))); }); fxM.instanceMatrix.needsUpdate = true;
   // カメラ
   if (cut) { const k = cut.snap ? 1 : Math.min(1, dt * 3.2); cut.snap = false; camP.lerp(cut.p, k); camL.lerp(cut.l, k); }
@@ -530,7 +530,7 @@ function setHero(k, lamp = k === 'nagi') {
   for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; document.body.classList.toggle('side', k !== 'hero'); $('minit').textContent = k === 'hero' ? '野帳' : '休む'; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
 }
 Object.assign(kit, { cam, snap: () => { if (cut) cut.snap = true; }, setHero, cutTo: v => { cut = v; camInit = false; if (!v) document.body.classList.remove('cut'); }, mute: () => setMute(!audio.muted), gear });
-const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea3(kit, sea2(kit, sea1(kit))), six = white2(kit, white1(kit));
+const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea3(kit, sea2(kit, sea1(kit))), six = white3(kit, white2(kit, white1(kit)));
 let mapT0 = false, last = 0, slow = 0, saveT = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (window.__pause) return; update(dt); renderer.render(scene, cam);
@@ -576,5 +576,5 @@ $('loading').hidden = true; $('menu').hidden = false; { const s = readSave(); if
 const hot = window.claude?.hot; hot?.snapshot?.(() => { if (mode === 'title') return {}; if (!boss) save(); return { s: S, k: slot }; });
 const boot = d => { if (d?.s?.v === 1) slot = d.k === KEY2 ? KEY2 : KEY, begin({ ...fresh(), ...d.s }, false); };
 if (hot?.ready) hot.ready(boot); else if (hot?.data) boot(hot.data);
-if (DEBUG) window.__g = { maxHp, maxFood, get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, mark, two, three, four, five, six, PORT, NIGHT, setHero, toast, town: TOWN, water, markPos: U.marks, travel, enterArea, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
+if (DEBUG) window.__g = { maxHp, maxFood, get S() { return S; }, get mode() { return mode; }, get boss() { return boss; }, get current() { return current; }, P, npc, foes, items, view, bot, W, ui, level, rod, tug, mark, gauge, margin, hitGauge, hitMargin, moveMargin, two, three, four, five, six, PORT, NIGHT, setHero, toast, town: TOWN, water, markPos: U.marks, travel, enterArea, update, strike, dodge, eat, doAct, goal, hud, renderer, scene, cam, render: () => renderer.render(scene, cam), begin, fresh, setCut, get cut() { return cut; }, set cut(v) { cut = v; } };
 requestAnimationFrame(t => { last = t; $('fade').classList.remove('on'); frame(t); });
