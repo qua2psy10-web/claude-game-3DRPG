@@ -70,7 +70,7 @@ export function growSurvey(dt) {
   return moving;
 }
 export function surveyed(x, z) {
-  let s = 0;
+  let s = walk.at ? walk.at(x, z) : 0;
   for (const c of survey) {
     if (c.z <= 0) continue;
     let k = 1 - smooth(c.z - 2.5, c.z, Math.hypot(x - c.x, z - c.y));
@@ -79,14 +79,17 @@ export function surveyed(x, z) {
   }
   return s;
 }
-export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 }, uNight: { value: 0 }, uStill: { value: 0 }, uInk: { value: 0 } };
+// 歩いた所だけ色が残る土地(第四部 第三章)。uWalk は足あとの帯、uPaint は筆で描かれた地面の絵
+export const walk = { at: null, X: -20, Z: -80, W: 40, H: 150, PX: -16, PZ: -70, PW: 32, PH: 132 };
+const blankTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); blankTex.needsUpdate = true;
+export const uniforms = { uWalk: { value: blankTex }, uPaint: { value: blankTex }, uWalkOn: { value: 0 }, uS: { value: survey }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSee: { value: 0 }, uBlue: { value: 0 }, uNight: { value: 0 }, uStill: { value: 0 }, uInk: { value: 0 } };
 const wobbleAt = (x, z, t) => (Math.sin(x * 0.35 + t * 1.1) * Math.cos(z * 0.3 + t * 0.8)) * 0.5 * smooth(4, 14, Math.hypot(x, z + 24));
 export function groundY(x, z) { return still() ? height(x, z) : height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
 
 export const GLSL = `
-uniform vec4 uS[8]; uniform float uTime, uBlue, uNight, uStill, uInk;
+uniform vec4 uS[8]; uniform float uTime, uBlue, uNight, uStill, uInk, uWalkOn; uniform sampler2D uWalk;
 float zcf(float x){ return -10. + 4.*(cos(x*.055)-1.); }
-float surv(vec2 p){ float s=0.;
+float surv(vec2 p){ float s=0.; if(uWalkOn>.5) s=texture2D(uWalk,vec2((p.x+20.)/40.,(p.y+80.)/150.)).r;
   for(int i=0;i<8;i++){ vec4 c=uS[i]; if(c.z<=0.) continue;
     float k=1.-smoothstep(c.z-2.5,c.z,distance(p,c.xy));
     if(c.w!=0.) k*=smoothstep(-1.,1.,(p.y-zcf(p.x))*c.w);
@@ -97,7 +100,7 @@ float wob(vec2 p){ return (1.-uStill)*sin(p.x*.35+uTime*1.1)*cos(p.y*.3+uTime*.8
 // 既存の材質に「未測量なら紙になる」処理を足す
 export function paperize(mat, terrain = false, wet = false, live = false) {   // live: 土地がゆるむと伸びる草木
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue; sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uStill = uniforms.uStill; sh.uniforms.uInk = uniforms.uInk; const sea = wet === 'sea';
+    sh.uniforms.uS = uniforms.uS; sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHero = uniforms.uHero; sh.uniforms.uSee = uniforms.uSee; sh.uniforms.uBlue = uniforms.uBlue; sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uStill = uniforms.uStill; sh.uniforms.uInk = uniforms.uInk; sh.uniforms.uWalk = uniforms.uWalk; sh.uniforms.uWalkOn = uniforms.uWalkOn; if (terrain) sh.uniforms.uPaint = uniforms.uPaint; const sea = wet === 'sea';
     sh.vertexShader = (sea ? 'attribute float aH; varying float vH;\n' : '') + 'varying vec3 vW;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -111,7 +114,7 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       vW = wq.xyz; ${sea ? 'vH = aH;' : ''}
       vec4 mvPosition = viewMatrix*wq;
       gl_Position = projectionMatrix*mvPosition;`);
-    sh.fragmentShader = (sea ? 'varying float vH;\n' : '') + 'varying vec3 vW; uniform vec3 uHero; uniform float uSee;\n' + GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    sh.fragmentShader = (sea ? 'varying float vH;\n' : '') + `varying vec3 vW; uniform vec3 uHero; uniform float uSee; ${terrain ? 'uniform sampler2D uPaint;' : ''}\n` + GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', `
       ${terrain || wet ? '' : `if(uSee>.5){   // カメラと主人公の間にある木や家を網目状に透かす
         vec3 ab = uHero-cameraPosition; float tt = dot(vW-cameraPosition,ab)/dot(ab,ab);
         if(tt<.93){ float dd = length(vW-cameraPosition-ab*max(tt,0.));
@@ -129,6 +132,7 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       float far = 1.-smoothstep(30.,75.,length(vViewPosition));
       pc = mix(pc, vec3(.52,.68,.74), gr*.38*far*(1.-uInk));
       pc = mix(pc, vec3(.30,.27,.22), max(l1*.42*far, l5*.75)*(1.-smoothstep(.7,2.2,fw)));
+      if(uWalkOn>.5){ vec2 pq = vec2((vW.x+16.)/32.,(vW.z+70.)/132.); if(pq.x>0.&&pq.x<1.&&pq.y>0.&&pq.y<1.){ vec4 pt = texture2D(uPaint,pq); pc = mix(pc, pt.rgb, pt.a); } }   // 筆で描かれた地面
       if(uBlue>.5){ vec2 m = vW.xz; vec2 m1 = abs(fract(m+.5)-.5)/max(fwidth(m),vec2(1e-4)), m9 = abs(fract(m/9.+.5)-.5)/max(fwidth(m/9.),vec2(1e-4));   // 青図
         float a1 = 1.-smoothstep(0.,1.1,min(m1.x,m1.y)), a9 = 1.-smoothstep(.6,2.2,min(m9.x,m9.y)), near = 1.-smoothstep(10.,38.,length(vViewPosition));
         pc = mix(vec3(.024,.105,.29), vec3(.05,.17,.40), smoothstep(.1,.55,lum)); pc = mix(pc, vec3(.62,.80,1.), max(a1*.22*near, a9*.75*(1.-smoothstep(40.,95.,length(vViewPosition))))); }
@@ -300,7 +304,7 @@ const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
   if (built[area]) { built[area].group.visible = false; built[area].colliders = [...colliders]; }
-  area = name; colliders.length = 0; uniforms.uBlue.value = blue() ? 1 : 0; uniforms.uStill.value = still() ? 1 : 0; uniforms.uInk.value = ink() ? 1 : 0;
+  area = name; colliders.length = 0; uniforms.uBlue.value = blue() ? 1 : 0; uniforms.uStill.value = still() ? 1 : 0; uniforms.uInk.value = ink() ? 1 : 0; uniforms.uWalkOn.value = AREAS[name].walk ? 1 : 0; walk.at = AREAS[name].walk || null;
   if (!built[name]) { const group = new THREE.Group(); scene.add(group); built[name] = { group, ...AREAS[name].build(group) }; }
   else colliders.push(...built[name].colliders);
   built[name].group.visible = true; return built[name];

@@ -47,7 +47,7 @@ export function paint(sweep = false, extra = {}, see = true) {   // sweep が 'f
   const gone = sweep === 'fold' ? '1.-smoothstep(uFold.z-7.,uFold.z,distance(anchor,uFold.xy))' : sweep ? 'smoothstep(.1,.7,surv(anchor))' : '0.';
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...extra });
   m.onBeforeCompile = sh => {
-    for (const k of ['uS', 'uTime', 'uHero', 'uSee', 'uBlue', 'uNight', 'uStill', 'uInk']) sh.uniforms[k] = uniforms[k];
+    for (const k of ['uS', 'uTime', 'uHero', 'uSee', 'uBlue', 'uNight', 'uStill', 'uInk', 'uWalk', 'uWalkOn']) sh.uniforms[k] = uniforms[k];
     sh.uniforms.uFold = fold; sh.vertexShader = 'varying vec3 vW; varying float vG; uniform vec3 uFold;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING

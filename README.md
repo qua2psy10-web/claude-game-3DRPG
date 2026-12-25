@@ -1,6 +1,6 @@
 # 白地図の測量士
 
-歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第三部「白い所」は第一章「測らないでください」、第二章「言い伝えの線」、第三章「野帳の余白」の三章で完結する。第四部「歩かない地図」は第一章「白い所のない地図」と第二章「たぶんの絵師」まで遊べる。第二部、第三部、第四部は、第一部を遊んでいなくてもタイトル画面から始められる。
+歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第三部「白い所」は第一章「測らないでください」、第二章「言い伝えの線」、第三章「野帳の余白」の三章で完結する。第四部「歩かない地図」は第一章「白い所のない地図」、第二章「たぶんの絵師」、第三章「歩いた線、たぶんの線」の三章で完結する。第二部、第三部、第四部は、第一部を遊んでいなくてもタイトル画面から始められる。
 
 ## 遊び方
 
@@ -34,9 +34,10 @@
 | 第三部 第三章の台詞、里の言葉、地図の選び方、結末の文章 | `js/story10.js` |
 | 第四部 第一章の台詞、赤で書く文字、谷の知らせ方、結末の文章 | `js/story11.js` |
 | 第四部 第二章の台詞、スズリに伝える言葉、里とちがう所、結末の文章 | `js/story12.js` |
-| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js`、第四部の峠は `js/toge.js`、紙すきの町と絵の里は `js/kasane.js` |
-| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` から `js/models10.js`、第四部は `js/models11.js` と `js/models12.js`(町の絵地図は `js/zu.js`) |
-| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js` から `js/white3.js`(主の体力は `BHP`、見通しの竹の場所は `SIGHT`、尾根道の杭の場所は `js/sato.js` の `STAKES`)、第四部は `js/map1.js`(主の体力は `BHP`、横と見なす角度は `SIDE`)と `js/map2.js`(主の体力は `BHP`、ゆらぐまでに打つ数は `need`) |
+| 第四部 第三章の台詞、手のひらの数え方、千枚の地図の行き先、結末の文章 | `js/story13.js` |
+| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js`、第四部の峠は `js/toge.js`、紙すきの町と絵の里は `js/kasane.js`、千人の原は `js/hara.js` |
+| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` から `js/models10.js`、第四部は `js/models11.js` から `js/models13.js`(町の絵地図は `js/zu.js`) |
+| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js` から `js/white3.js`(主の体力は `BHP`、見通しの竹の場所は `SIGHT`、尾根道の杭の場所は `js/sato.js` の `STAKES`)、第四部は `js/map1.js`(主の体力は `BHP`、横と見なす角度は `SIDE`)、`js/map2.js`(主の体力は `BHP`、ゆらぐまでに打つ数は `need`)、`js/map3.js`(描き替わる場所は `ROWS`、主の体力は `BHP`、赤い線が残る秒数は `LIFE`) |
 | 会話、測量、野帳などの画面 | `js/ui.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
 
@@ -59,9 +60,10 @@ node tools/whiteplay2.mjs minna sight            # 第三部 第二章の検査(
 node tools/whiteplay3.mjs noseru measure         # 第三部 第三章の検査(ほかに path boss last)
 node tools/mapplay.mjs fuda open                 # 第四部 第一章の検査(ほかに walk boss last)
 node tools/mapplay2.mjs kesu open                # 第四部 第二章の検査(ほかに walk eno boss last)
+node tools/mapplay3.mjs yaku open                # 第四部 第三章の検査(ほかに walk river boss last)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
 
-検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。第三部 第一章は、割れ目の見守り方が `eda` `naru` `muro`。第三部 第二章は、縄を見せる相手が `minna` `tsugumi` `matsu`。第三部 第三章は、地図の選び方が `noseru` `shiro` `sato` `abunai`。第四部 第一章は、谷の知らせ方が `fuda` `nawa` `michi`。第四部 第二章は、絵の里の始末が `kesu` `tobi` `chiisaku`。Playwright が必要。
+検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。第三部 第一章は、割れ目の見守り方が `eda` `naru` `muro`。第三部 第二章は、縄を見せる相手が `minna` `tsugumi` `matsu`。第三部 第三章は、地図の選び方が `noseru` `shiro` `sato` `abunai`。第四部 第一章は、谷の知らせ方が `fuda` `nawa` `michi`。第四部 第二章は、絵の里の始末が `kesu` `tobi` `chiisaku`。第四部 第三章は、千枚の地図の行き先が `yaku` `naosu` `iro` `issho`。Playwright が必要。
 
 3D描画には [Three.js](https://threejs.org/) r180(MITライセンス)を `vendor` に同梱して使っている。
