@@ -110,8 +110,8 @@ export function white1(G) {
   function floor(x, z) { return W.groundY(x, z); }
   function wall() { const s = step(); return s === 'gate' ? [52.2, null] : s === 'sound' ? [SATO.yabu + 1.1, '笹やぶで先が見えない。沢の音をたどろう'] : ['lean', 'village', 'own'].includes(s) ? [-36.2, '杉林には入るなと、ムロに言われている'] : [-99, null]; }
   function move(e, nx, nz, r, hero) {
-    const bad = (x, z) => outer(x, z) > -.3; if (bad(nx, nz) && !bad(e.x, e.z)) { if (!bad(nx, e.z)) nz = e.z; else if (!bad(e.x, nz)) nx = e.x; else { nx = e.x; nz = e.z; } }
-    const [lim, why] = wall(); if (hero && e.z >= lim && nz < lim) { nz = lim; if (why && said <= 0) { said = 5; toast(why); } } if (!hero && !G.boss) { if (e.hz > 21) nz = Math.max(nz, 22.2); else nz = clamp(nz, -9, 18.5); }
+    const bad = (x, z) => outer(x, z) > -.3 || (z < -38.3 && x < -4 && !SATO.open()); if (bad(nx, nz) && !bad(e.x, e.z)) { if (!bad(nx, e.z)) nz = e.z; else if (!bad(e.x, nz)) nx = e.x; else { nx = e.x; nz = e.z; } }
+    const [lim, why] = wall(); if (hero && e.z >= lim && nz < lim) { nz = lim; if (why && said <= 0) { said = 5; toast(why); } } if (!hero && !G.boss && !e.bold) { if (e.hz > 21) nz = Math.max(nz, 22.2); else nz = clamp(nz, -9, 18.5); }
     for (const l of [W.colliders, solids]) for (const c of l) { const dx = nx - c.x, dz = nz - c.z, R = c.r + r; if (dx * dx + dz * dz < R * R) { const d = hyp(dx, dz) || .01; nx = c.x + dx / d * R; nz = c.z + dz / d * R; } }
     if (hero) for (const k of [...CAST, 'crow']) { const c = npc[k]; if (c.hide || (k === 'tsugumi' && ally.on)) continue; const dx = nx - c.x, dz = nz - c.z, d = hyp(dx, dz) || .01; if (d < .75) { nx = c.x + dx / d * .75; nz = c.z + dz / d * .75; } }
     e.x = nx; e.z = nz;
@@ -123,7 +123,7 @@ export function white1(G) {
   }
 
   // ---- ツグミがついてくる ----
-  const ally = { get on() { return here() && !G.boss && ['sound', 'lean'].includes(step()); } };
+  const ally = { extra: () => false, get on() { return here() && !G.boss && (['sound', 'lean'].includes(step()) || ally.extra()); } };
   function stepAlly(dt) {
     const c = npc.tsugumi, h = c.h, live = G.mode === 'play', tx = P.x - Math.sin(P.yaw) * .5 - Math.cos(P.yaw) * 1.9, tz = P.z - Math.cos(P.yaw) * .5 + Math.sin(P.yaw) * 1.9; if (live && hyp(P.x - c.x, P.z - c.z) > 13) { c.x = tx; c.z = tz; }
     const close = hyp(P.x - c.x, P.z - c.z) < 2.7, dx = tx - c.x, dz = tz - c.z, d = hyp(dx, dz); let v = 0; if (live && !close && d > .6) { v = Math.min(9, 3 + d * 1.6); const k = Math.min(d, v * dt); let nx = c.x + dx / d * k, nz = c.z + dz / d * k; for (const l of [W.colliders, solids]) for (const o of l) { const ex = nx - o.x, ez = nz - o.z, R = o.r + .3, q = hyp(ex, ez) || .01; if (q < R) { nx = o.x + ex / q * R; nz = o.z + ez / q * R; } } c.x = nx; c.z = nz; c.yaw = Math.atan2(dx, dz); } else if (!live) c.yaw += wrap(Math.atan2(P.x - c.x, P.z - c.z) - c.yaw) * Math.min(1, dt * 5);
@@ -185,7 +185,7 @@ export function white1(G) {
   const rest = () => { if (G.S.hp < G.maxHp() || G.S.food < G.maxFood()) { G.S.hp = G.maxHp(); G.S.food = Math.max(G.S.food, G.maxFood()); toast('湯気の立つ汁で体力が戻り、むすびをもらった'); sfx('ok'); } };
 
   return {
-    POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, place, enter, ally, stepAlly, listen, sources, meet, slippery, solids, SATO, OLD, get ear() { return ear; }, start: r => G.act(() => start(r)), spawns: () => calm() ? [] : SPAWN8, bonus: k => G.S.sato?.watch === k,
+    POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, place, enter, ally, stepAlly, listen, sources, meet, slippery, shout, at, face, set, solids, rest, get crack() { return crack; }, SATO, OLD, get ear() { return ear; }, start: r => G.act(() => start(r)), spawns: () => calm() ? [] : SPAWN8, bonus: k => G.S.sato?.watch === k,
     respawn: boss => boss ? [19.6, -34.6] : past('village') ? [.4, -15] : step() === 'lean' ? [0, 22.6] : st().hear ? [POOLS[st().hear - 1].x + 1.9, POOLS[st().hear - 1].z + 1.8] : [0, 49.5],
     zones: () => shouts.filter(o => o.on && !o.hit).map(o => { const d = hyp(P.x - o.x, P.z - o.z); return { o, t: (d - o.r) / o.v, d }; }),
     update(dt) {

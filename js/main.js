@@ -13,7 +13,7 @@ import { NIGHT } from './night.js';
 import { sea1 } from './sea1.js';
 import { sea2 } from './sea2.js';
 import { sea3 } from './sea3.js';
-import { white1 } from './white1.js';
+import { white1 } from './white1.js'; import { white2 } from './white2.js';
 import { makeStaff, makeWrapped } from './models8.js';
 import { PORT } from './port.js';
 import { makeLantern } from './models4.js';
@@ -27,12 +27,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap =
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, deck: false });
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, sato2: null, deck: false });
 let S = fresh(), mode = 'title', slot = KEY;   // slot: 記録の置き場所。第二部だけを遊ぶ人は KEY2
 const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 2490, 2900, 3350, 3840, 4370, 4940, 9e9];
-const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0) + (S.sea2?.tell === 'narabe' ? 20 : 0) + (S.sea3?.zero === 'shima' ? 20 : 0) + (S.sato?.watch === 'naru' ? 20 : 0);
-const maxFood = () => (S.share === 'ban' ? 5 : 3) + (S.sea2?.tell === 'sen' ? 2 : 0) + (S.sea3?.zero === 'ryo' ? 2 : 0) + (S.sato?.watch === 'muro' ? 2 : 0);
-const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0) + (S.sea?.joint === 'dan' ? 5 : 0) + (S.sea2?.tell === 'naosu' ? 5 : 0) + (S.sea3?.zero === 'machi' ? 5 : 0) + (S.sato?.watch === 'eda' ? 5 : 0);
+const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0) + (S.sea2?.tell === 'narabe' ? 20 : 0) + (S.sea3?.zero === 'shima' ? 20 : 0) + (S.sato?.watch === 'naru' ? 20 : 0) + (S.sato2?.show === 'tsugumi' ? 20 : 0);
+const maxFood = () => (S.share === 'ban' ? 5 : 3) + (S.sea2?.tell === 'sen' ? 2 : 0) + (S.sea3?.zero === 'ryo' ? 2 : 0) + (S.sato?.watch === 'muro' ? 2 : 0) + (S.sato2?.show === 'minna' ? 2 : 0);
+const atk = () => 6 + (S.lv - 1) * 2 + (S.bridge === 'girder' ? 3 : 0) + (S.share === 'ento' ? 4 : 0) + (S.sea?.joint === 'dan' ? 5 : 0) + (S.sea2?.tell === 'naosu' ? 5 : 0) + (S.sea3?.zero === 'machi' ? 5 : 0) + (S.sato?.watch === 'eda' ? 5 : 0) + (S.sato2?.show === 'matsu' ? 5 : 0);
 const speed = () => 5.6 * (S.bridge === 'rope' ? 1.15 : 1) * (S.sea?.joint === 'saka' ? 1.1 : 1) * (S.sea3?.zero === 'atara' ? 1.08 : 1);
 const readSave = (k = KEY) => { try { const d = JSON.parse(localStorage.getItem(k)); return d?.v === 1 ? { ...fresh(), ...d } : null; } catch { return null; } };
 function save() { if (mode === 'title' || boss) return; S.x = P.x; S.z = P.z; S.deck = W.area === 'port' && P.y > 1.9 && five.deckAt(P.x, P.z) != null; try { localStorage.setItem(slot, JSON.stringify(S)); } catch { /* 保存できない環境でも遊べる */ } }
@@ -99,7 +99,7 @@ function num(x, y, z, text, cls = '') {
 }
 
 // ---- 高さと当たり判定 ----
-const night = () => !!W.AREAS[W.area].night, coast = () => W.area === 'port' || W.area === 'ebb', SEAB = ['shio', 'futa', 'moto'];   // 第二部の土地と主
+const night = () => !!W.AREAS[W.area].night, coast = () => W.area === 'port' || W.area === 'ebb', SEAB = ['shio', 'futa', 'moto'], SATOB = ['sora', 'dama'];   // 第二部の土地と主、第三部の主
 const ext = () => coast() ? five : W.area === 'sato' ? six : null;   // 第二部と第三部の土地
 const inGorge = (x, z) => Math.abs(z - W.zc(x)) < HALF + .15;
 const onDeck = (x, z) => bridge && W.area === 'valley' && Math.abs(x) < 1.9 && Math.abs(z - BZ) <= HALF + .25;
@@ -152,7 +152,7 @@ function foeStep(f, dt) {
   if (kind === 'w') [nx, nz, sx, sy] = two.stepSaka(f, dt, d, active, safe);
   else if (kind === 'r') [nx, nz, sx, sy] = three.stepNawa(f, dt, d, active, safe);
   else if (kind === 'c' || kind === 'j' || kind === 'u' || kind === 'i') [nx, nz, sx, sy] = five.stepFoe(f, dt, d, active, safe);
-  else if (kind === 'e' || kind === 'l' || kind === 'v') [nx, nz, sx, sy] = six.stepFoe(f, dt, d, active, safe);
+  else if ('elvd'.includes(kind)) [nx, nz, sx, sy] = six.stepFoe(f, dt, d, active, safe);
   else switch (f.st) {
     case 'idle': if (f.t <= 0) { f.t = 2 + Math.random() * 3; f.wy = hyp(f.x - f.hx, f.z - f.hz) > 5 ? Math.atan2(f.hx - f.x, f.hz - f.z) : Math.random() * 6.28; }
       f.yaw += wrap((f.wy ?? 0) - f.yaw) * dt * 2; if (f.t > 1.4) { nx += Math.sin(f.yaw) * dt * .8; nz += Math.cos(f.yaw) * dt * .8; }
@@ -168,7 +168,7 @@ function foeStep(f, dt) {
   }
   const px = f.x, pz = f.z;
   if (f.kx || f.kz) { nx += f.kx * dt; nz += f.kz * dt; f.kx *= 1 - Math.min(1, dt * 9); f.kz *= 1 - Math.min(1, dt * 9); }
-  moveTo(f, nx, nz, f.r * .8, false); if (!boss && W.surveyed(f.x, f.z) > .5 && W.surveyed(px, pz) <= .5) { f.x = px; f.z = pz; if (f.st === 'rush') f.t = 0; }
+  moveTo(f, nx, nz, f.r * .8, false); if (!boss && !f.bold && W.surveyed(f.x, f.z) > .5 && W.surveyed(px, pz) <= .5) { f.x = px; f.z = pz; if (f.st === 'rush') f.t = 0; }
   if (y && f.st !== 'rush') { sy *= 1 + Math.sin(time * 4 + f.hx) * .05; sx *= 1 - Math.sin(time * 4 + f.hx) * .04; }
   if (!y) { f.m.legs.forEach((l, i) => l.rotation.x = f.st === 'rush' || f.st === 'chase' ? Math.sin(time * (f.st === 'rush' ? 26 : 11) + (i % 3 ? 3 : 0)) * .6 : 0); g.rotation.x = f.st === 'wind' ? -.14 : 0; }
   f.y = floorY(f.x, f.z); g.position.set(f.x, f.y + f.lift, f.z); g.rotation.y = f.yaw; if (f.hitT > 0) { sx *= 1.18; sy *= .85; } g.scale.set(sx, sy, sx);
@@ -177,7 +177,7 @@ function foeStep(f, dt) {
 }
 // クロウ(一騎打ち)
 function bossStep(b, dt) {
-  if (b.kind === 'mina') return two.stepBoss(b, dt); if (b.kind === 'yosu') return three.stepBoss(b, dt); if (SEAB.includes(b.kind)) return five.stepBoss(b, dt); if (b.kind === 'sora') return six.stepBoss(b, dt);
+  if (b.kind === 'mina') return two.stepBoss(b, dt); if (b.kind === 'yosu') return three.stepBoss(b, dt); if (SEAB.includes(b.kind)) return five.stepBoss(b, dt); if (SATOB.includes(b.kind)) return six.stepBoss(b, dt);
   const h = npc.crow.h, d = hyp(P.x - b.x, P.z - b.z), hard = b.hp < b.max * .55; b.t -= dt; b.hitT = Math.max(0, b.hitT - dt); let nx = b.x, nz = b.z, v = 0; b.lift = 0; let arm = -.4;
   if (mode === 'play') switch (b.st) {
     case 'stalk': facing(b, dt, 5); v = d > 4.2 ? 3.6 : 0; if (d < 3 && b.t > .3) v = -2; nx += Math.sin(b.yaw) * v * dt; nz += Math.cos(b.yaw) * v * dt;
@@ -201,7 +201,7 @@ function strike() {
   let best = null, bd = 5; for (const f of targets()) { const d = hyp(f.x - P.x, f.z - P.z) - f.r; if (d < bd) { bd = d; best = f; } }
   if (best) { P.yaw = Math.atan2(best.x - P.x, best.z - P.z); if (bd > .9) { P.kx = Math.sin(P.yaw) * 5; P.kz = Math.cos(P.yaw) * 5; } }
 }
-const targets = () => boss ? [...foes.filter(f => f.st !== 'dead'), boss] : foes.filter(f => f.st !== 'dead');
+const targets = () => boss && !boss.hidden ? [...foes.filter(f => f.st !== 'dead'), boss] : foes.filter(f => f.st !== 'dead');
 function connect() {
   let any = false;
   for (const f of targets()) {
@@ -211,7 +211,7 @@ function connect() {
     const weak = f.st === 'tired' || f.st === 'open', dmg = Math.round(atk() * (P.combo === 2 ? 1.6 : 1) * (weak ? 1.8 : f === boss ? .6 : 1) * (.92 + Math.random() * .16));
     f.hp -= dmg; f.hitT = .12; any = weak ? 2 : any || 1; num(f.x, f.y + 1.6, f.z, dmg, weak ? 'c' : ''); burst(f.x, f.y + .9, f.z, weak ? '#ffd45e' : '#fffdf2', weak ? 12 : 6);
     if (f !== boss) { f.kx = dx / (d || 1) * 7; f.kz = dz / (d || 1) * 7; if (f.st === 'chase' || f.st === 'idle' || (f.kind !== 'k' && P.combo === 2 && f.st === 'wind')) { f.st = 'stun'; f.t = .3; } if (f.hp <= 0) defeat(f); }
-    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else if (SEAB.includes(f.kind)) five.winBoss(); else if (f.kind === 'sora') six.winBoss(); else winBoss(); break; }
+    else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else if (SEAB.includes(f.kind)) five.winBoss(); else if (SATOB.includes(f.kind)) six.winBoss(); else winBoss(); break; }
   }
   if (any) { sfx(any === 2 ? 'crit' : 'hit'); stopT = any === 2 ? .07 : .035; shake = Math.max(shake, any === 2 ? .22 : .1); }
 }
@@ -335,7 +335,7 @@ function meetCrow() {
   });
 }
 const bossBar = on => { $('boss').hidden = !on; if (on) $('bname').textContent = boss.name; };
-function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); if (SEAB.includes(kind)) return five.endBoss(); if (kind === 'sora') return six.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
+function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); if (SEAB.includes(kind)) return five.endBoss(); if (SATOB.includes(kind)) return six.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
 function winBoss() {
   endBoss(); S.stage = 5; stopT = .25; sfx('crit');
   return act(async () => { await wait(ui.fast ? 1 : 500); lookAtNpc(npc.crow); await say(T.crow2); await fade(true); placePeople(); W.setSurvey(6, 0, -46, 21, -1, true); W.drawMap(); await fade(false); gain(80); toast('里のソウに会いに行こう'); });
@@ -504,7 +504,7 @@ function update(dt) {
   if (cut) { const k = cut.snap ? 1 : Math.min(1, dt * 3.2); cut.snap = false; camP.lerp(cut.p, k); camL.lerp(cut.l, k); }
   else if (mode === 'title') { npc.tome.hide = cam.aspect < 1; const t = W.uniforms.uTime.value * .05, tall = cam.aspect < 1; camP.set(tall ? 1.6 : 2.6 + Math.sin(t) * .5, 2.5, tall ? 14.5 : 12.6); camL.set(tall ? 1.1 : cam.aspect < 1.25 ? 1 : -.3, tall ? 1.6 : 2.3, 2); }
   else {
-    const far = boss ? view.dist + 1.6 : view.dist, cp = Math.cos(view.pitch), tx = P.x, tz = P.z, ty = P.y + 1.35; if (boss) { const a = Math.atan2(P.x - boss.x, P.z - boss.z); view.yaw += wrap(a - view.yaw) * Math.min(1, dt * 1.6); }
+    const far = boss ? view.dist + 1.6 : view.dist, cp = Math.cos(view.pitch), tx = P.x, tz = P.z, ty = P.y + 1.35; if (boss) { const a = boss.hidden ? view.yaw : Math.atan2(P.x - boss.x, P.z - boss.z); view.yaw += wrap(a - view.yaw) * Math.min(1, dt * 1.6); }
     let cx = tx + Math.sin(view.yaw) * cp * far, cz = tz + Math.cos(view.yaw) * cp * far, cy = ty + Math.sin(view.pitch) * far; cy = Math.max(cy, W.height(cx, cz) + .7); const k = camInit ? Math.min(1, dt * 9) : 1; camP.lerp(Vx.set(cx, cy, cz), k); camL.lerp(Vx.set(tx, ty, tz), camInit ? Math.min(1, dt * 14) : 1); camInit = true;
   }
   if (cut) W.uniforms.uHero.value.copy(camL); else W.uniforms.uHero.value.set(P.x, P.y + 1, P.z); W.uniforms.uSee.value = mode === 'title' || (cut && camP.distanceTo(camL) > 9) ? 0 : 1;
@@ -530,7 +530,7 @@ function setHero(k, lamp = k === 'nagi') {
   for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; document.body.classList.toggle('side', k !== 'hero'); $('minit').textContent = k === 'hero' ? '野帳' : '休む'; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
 }
 Object.assign(kit, { cam, snap: () => { if (cut) cut.snap = true; }, setHero, cutTo: v => { cut = v; camInit = false; if (!v) document.body.classList.remove('cut'); }, mute: () => setMute(!audio.muted), gear });
-const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea3(kit, sea2(kit, sea1(kit))), six = white1(kit);
+const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea3(kit, sea2(kit, sea1(kit))), six = white2(kit, white1(kit));
 let mapT0 = false, last = 0, slow = 0, saveT = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (window.__pause) return; update(dt); renderer.render(scene, cam);

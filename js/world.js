@@ -327,7 +327,7 @@ export function buildWorld(scene) {
     update(dt, target, p, inked = 0) {   // inked: 青図の空
       uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); tint += (inked - tint) * Math.min(1, dt * (blue() ? .8 : 9));
       sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, tint); sky.material.uniforms.b.value.lerp(inkB, tint);
-      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : lerp(34, 5, dark.haze); scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : lerp(104, 27, dark.haze);
+      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : lerp(34, 5, dark.haze) + dark.far * 70; scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : lerp(104, 27, dark.haze) + dark.far * 100;
       scene.fog.color.copy(sky.material.uniforms.a.value); sky.position.set(p.x, 0, p.z); clouds.position.set(p.x * .8, 0, p.z * .8); clouds.rotation.y += dt * .004;
       built[area].update?.(uniforms.uTime.value, dt);
     },

@@ -11,13 +11,14 @@ export const SATO = {
   rows: [{ z: 14.5, safe: 1 }, { z: 4.5, safe: -1 }, { z: -5.5, safe: 0 }], lane: 9,   // 三つの分かれ道。safe: まっすぐな木の道(-1 左, 0 中, 1 右)
   field: { x: -12.5, z: -18.5 }, brook: { x: -17.5, z: -31.5 }, rock: { x: 13.5, z: -16.5 }, home: { x: .5, z: -32.5 }, mid: { x: 0, z: -21 },
   path: { x: 19.6, z: -36 }, arena: { x: 23, z: -47, r: 10.4 }, cedars: [[14.6, -57.4], [24, -60.6], [33.2, -57]],
+  spring: { x: -19, z: -50, r: 9.4 }, source: { x: -19, z: -57.4 }, water: null, open: () => false,   // 沢の源(第二章)。open: 割れ目をまたげるか
   crack: [[42, -51], [36.5, -53.4], [31, -54.4], [25, -55.8], [18, -53.4], [10.5, -47], [2, -43], [-8, -41.6], [-17, -40.4], [-25, -36]],
 };
-const { arena: A, rows: ROWS, lane: LW } = SATO;
+const { arena: A, rows: ROWS, lane: LW, spring: B, source: Q } = SATO;
 const LIM = [[-90, 21], [-38, 21], [-14, 22], [-9.5, 13], [19, 13], [25, 24], [50, 24], [58, 9], [64, 7], [90, 7]];
 const lim = z => { for (let i = 1; i < LIM.length; i++) if (z <= LIM[i][0]) { const [a, p] = LIM[i - 1], [b, q] = LIM[i]; return p + (q - p) * (z - a) / (b - a); } return 7; };
 // 歩ける範囲から、どれだけ外にいるか(m)
-export const outer = (x, z) => Math.min(Math.max(Math.abs(x) - lim(z), z - 63, -38 - z), Math.hypot(x - A.x, z - A.z - .6) - 14.2);
+export const outer = (x, z) => Math.min(Math.max(Math.abs(x) - lim(z), z - 63, -38 - z), Math.hypot(x - A.x, z - A.z - .6) - 14.2, Math.hypot(x - B.x, z - B.z) - 13);
 const BASE = [[-80, 13], [-46, 12.6], [-37, 11], [-12, 10.6], [-8.5, 10.2], [19.5, 3.7], [24, 3.2], [40, 1.6], [64, 0], [90, 0]];
 const base = z => { for (let i = 1; i < BASE.length; i++) if (z <= BASE[i][0]) { const [a, p] = BASE[i - 1], [b, q] = BASE[i]; return p + (q - p) * (z - a) / (b - a); } return 0; };
 export function satoHeight(x, z) {
@@ -25,7 +26,7 @@ export function satoHeight(x, z) {
   for (const p of SATO.pools) h -= .75 * (1 - smooth(1.2, 2.6, Math.hypot(x - p.x, z - p.z)));
   const f = SATO.field, d = Math.hypot((x - f.x) / 1.25, z - f.z); if (d < 9) h += (Math.round((f.z - z) * .42) * .28 - .1) * (1 - smooth(6, 8.6, d));   // 段々の田
   h -= .8 * (1 - smooth(.9, 2.1, Math.hypot(x - SATO.brook.x, z - SATO.brook.z)));
-  const k = Math.hypot(x - A.x, z - A.z); h = lerp(12.6, h, smooth(9, 15, k));
+  const k = Math.hypot(x - A.x, z - A.z); h = lerp(12.6, h, smooth(9, 15, k)); { const q = Math.hypot(x - B.x, z - B.z); h = lerp(12.9, h, smooth(9, 14, q)) - .9 * (1 - smooth(1.6, 3, Math.hypot(x - Q.x, z - Q.z))); }
   if (o > 0) h += smooth(0, 5, o) * 3.4 + Math.min(26, Math.max(0, o - 2) * (z < -36 ? .95 : z > 50 ? .5 : .62)) * (.75 + fbm(x * .06, z * .06 + 9) * .6);
   return h;
 }
@@ -78,7 +79,7 @@ function buildSato(scene) {
   const home = (g, x, z, ry, r, roof) => { add(g, x, z, ry, r); if (roof) add(thatch, x, z, ry, 0, height(x, z) + 3.1); };
   home(h1, SATO.home.x, SATO.home.z - 2, 0, 3.2, true); home(h2, -8.4, -30.6, .5, 2.8, true); home(h3, 9.6, -28.4, -.5, 2.6); home(h2, 18.2, -23.4, -1.3, 2.8, true); home(h3, -19, -23, 1.3, 2.5);
   const kaki = merge([...[-1, 1].map(s => part(cyl(.05, .06, 2.2), '#6b4a31', { p: [s * 1.5, 1.05, 0] })), part(cyl(.04, .04, 3.3), '#7d5a3d', { p: [0, 2.1, 0], r: [0, 0, 1.57] }), ...[...Array(8)].flatMap((_, i) => [0, 1, 2, 3].map(j => part(ico(.1), i % 2 ? '#e2772f' : '#d3632a', { p: [-1.25 + i * .36, 1.82 - j * .25, 0] })))], true);
-  add(kaki, 5.3, -27.6, -.3, .5); add(kaki, 14.6, -26.8, -1.1, .5);
+  add(kaki, 5.3, -27.6, -.3, .5); add(kaki, 17, -30.6, -1.1, .5);
   const logs = merge([...Array(9)].map((_, i) => part(cyl(.2, .2, 1.7, 8), i % 2 ? '#a57a50' : '#8f6640', { p: [(i % 3 - 1) * .42 + (Math.floor(i / 3) % 2) * .16, .2 + Math.floor(i / 3) * .36, 0], r: [1.57, 0, 0] })), true); add(logs, -4.6, -31.4, .4, 1); add(logs, 20.4, -28.4, 1.2, 1);
   add(merge([part(cyl(.42, .3, .75, 10), '#7a5b48', { p: [0, .38, 0] }), part(cyl(.36, .36, .05, 10), '#5e93a0', { p: [0, .74, 0] })], true), 4.3, -30.6, 0, .5);
   // まねき岩
@@ -88,11 +89,11 @@ function buildSato(scene) {
   const rice = merge([0, 1, 2, 3, 4].map(i => part(cone(.05, .75, 3), i % 2 ? '#d5b85a' : '#c3a548', { p: [Math.cos(i * 1.26) * .12, .34, Math.sin(i * 1.26) * .12], r: [Math.sin(i * 1.26) * .3, 0, -Math.cos(i * 1.26) * .3] })), true), rs = { rice: [] };
   for (let i = -9; i <= 9; i++) for (let j = -7; j <= 7; j++) { const x = f.x + i * .72 + (j % 2) * .3, z = f.z + j * .74; if (H((x - f.x) / 1.25, z - f.z) < 5.2 && j % 3 && H(x - f.x - 3.4, z - f.z) > 1.8) rs.rice.push({ x, z, s: .9 + R() * .3, y: R() * 6 }); } plant(scene, rs.rice.length ? { rice } : {}, rs, mat, ['rice']);
   // 水。淵と、里を流れる沢
-  const wm = paperize(new THREE.MeshLambertMaterial({ color: '#7fb3bd', emissive: '#1f4a52', side: THREE.DoubleSide }), false, true), disc = (x, z, r, y) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), wm); m.position.set(x, y, z); scene.add(m); };
-  for (const p of SATO.pools) disc(p.x, p.z, 1.9, height(p.x, p.z) + .42); disc(SATO.brook.x, SATO.brook.z, 1.75, height(SATO.brook.x, SATO.brook.z) + .45);
-  const run = [[-23.5, -40], [-21.5, -37], [-19.5, -34.5], [-17.5, -31.5], [-19.6, -28], [-21, -24], [-21, -19], [-20.6, -14.4]], pts = new THREE.CatmullRomCurve3(run.map(([x, z]) => V(x, 0, z))).getPoints(44), v = [], ix = [];
+  const wm = paperize(new THREE.MeshLambertMaterial({ color: '#7fb3bd', emissive: '#1f4a52', side: THREE.DoubleSide }), false, true), vm = paperize(new THREE.MeshLambertMaterial({ color: '#7fb3bd', emissive: '#1f4a52', side: THREE.DoubleSide }), false, true), disc = (x, z, r, y, w = wm) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), w); m.position.set(x, y, z); scene.add(m); };
+  for (const p of SATO.pools) disc(p.x, p.z, 1.9, height(p.x, p.z) + .42); disc(SATO.brook.x, SATO.brook.z, 1.75, height(SATO.brook.x, SATO.brook.z) + .45, vm); disc(Q.x, Q.z, 2.4, height(Q.x, Q.z) + .5, vm); SATO.water = vm;
+  const run = [[-19.5, -56], [-24.5, -54], [-27, -49], [-26, -44], [-23.5, -40], [-21.5, -37], [-19.5, -34.5], [-17.5, -31.5], [-19.6, -28], [-21, -24], [-21, -19], [-20.6, -14.4]], pts = new THREE.CatmullRomCurve3(run.map(([x, z]) => V(x, 0, z))).getPoints(66), v = [], ix = [];
   pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], a = Math.atan2(q.x - o.x, q.z - o.z), w = .62 + Math.sin(i) * .1; for (const s of [-1, 1]) { const x = p.x + Math.cos(a) * w * s, z = p.z - Math.sin(a) * w * s; v.push(x, height(x, z) + .1, z); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, wm));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, vm));
   return {};
 }
 AREAS.sato = { height: satoHeight, color: satoColor, build: buildSato, still: true, ink: true, wet: (x, z) => [...SATO.pools, SATO.brook].some(p => Math.hypot(x - p.x, z - p.z) < 1.7) };
