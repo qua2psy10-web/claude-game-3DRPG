@@ -1,6 +1,6 @@
 // 音はすべてその場で合成する。物語が進むと曲の楽器が増える。
 let ac, master, musicBus, sfxBus, noiseBuf, timer, step = 0, next = 0; const beds = {};
-export const audio = { theme: 0, layers: 1, battle: false, muted: false, rain: 0, roar: 0, brook: 0, pan: 0 };
+export const audio = { theme: 0, layers: 1, battle: false, muted: false, rain: 0, roar: 0, brook: 0, pan: 0, hush: 0 };   // hush: 曲を遠ざける(0から1)
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
 export function startAudio() {
@@ -64,7 +64,7 @@ const SONGS = [[PLUCK, BASS, FLUTE, HARP], [
 function schedule() {
   if (!ac || ac.state !== 'running') return;
   for (const k in beds) { beds[k][0].gain.setTargetAtTime(audio[k] * beds[k][1], ac.currentTime, .4); beds[k][2]?.pan.setTargetAtTime(audio.pan, ac.currentTime, .15); }
-  if (next < ac.currentTime - .5) next = ac.currentTime + .05;
+  musicBus.gain.setTargetAtTime(.5 * (1 - audio.hush), ac.currentTime, .25); if (next < ac.currentTime - .5) next = ac.currentTime + .05;
   while (next < ac.currentTime + .2) {
     const i = step % 32, t = next, L = audio.layers, m = musicBus, [PLUCK, BASS, FLUTE, HARP] = SONGS[audio.theme];
     if (PLUCK[i]) { tone(m, midi(PLUCK[i]), t, 1.3, .2, 'triangle'); tone(m, midi(PLUCK[i]) * 2, t, .35, .05, 'square', { lp: 2400 }); }
@@ -98,6 +98,9 @@ export function sfx(n) {
     splash: () => { hiss(b, t, .4, .32, 900, .5); tone(b, 180, t, .3, .2, 'sine', { slide: 420 }); },
     listen: () => [1, .72, .5].forEach((v, i) => tone(b, 392, t + i * .22, .9, .12 * v, 'sine', { a: .04 })),
     echo: () => [523, 494, 466].forEach((f, i) => tone(b, f, t + i * .1, .35, .16, 'triangle', { lp: 1600 })),
+    knock: () => [0, .16].forEach(d => tone(b, 620, t + d, .07, .2, 'square', { slide: 380, lp: 1400 })),
+    poke: () => { tone(b, 140, t, .16, .4, 'sine', { slide: 60 }); hiss(b, t, .09, .2, 700); },
+    gulp: () => { tone(b, 210, t, 1.1, .3, 'sine', { slide: 52, a: .2 }); hiss(b, t, 1.1, .16, 380, .8); },
     slide: () => { hiss(b, t, .7, .4, 420, .5); tone(b, 130, t, .6, .3, 'sawtooth', { slide: 45, lp: 300 }); },
     eat: () => { hiss(b, t, .06, .2, 1500); hiss(b, t + .12, .06, .2, 1500); tone(b, 660, t + .25, .25, .18); },
   })[n]?.();
