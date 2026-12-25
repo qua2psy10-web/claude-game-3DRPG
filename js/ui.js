@@ -182,6 +182,22 @@ $('mgbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitMargin(
 { const c = $('mgcv'), to = e => { const r = c.getBoundingClientRect(); moveMargin(((e.clientX - r.left) / r.width * c.width - 92) / 21.6); }; c.addEventListener('pointerdown', e => { e.preventDefault(); margin.drag = true; c.setPointerCapture?.(e.pointerId); to(e); }); c.addEventListener('pointermove', e => { if (margin.drag) to(e); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { margin.drag = false; }); }
 $('mkbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitMark(); });
 
+// ---- 町の絵地図と、赤鉛筆 ----
+export const red = { on: false, pen: false, k: 0, draw: null, done: null };
+const redView = (name, text, draw) => { red.on = true; red.draw = draw; $('rdname').textContent = name; $('rdtext').textContent = fill(text); $('rd').hidden = false; document.body.classList.add('cut'); draw($('rdcv').getContext('2d'), 840, 440, red.k); };
+const redBtns = (list, fn) => $('rdbtns').replaceChildren(...list.map(([v, label, cls]) => { const b = el('button', cls || '', label); b.dataset.v = v; b.onclick = () => fn(v); return b; }));
+export const closeRed = () => { red.on = red.pen = false; $('rd').hidden = true; $('rdcv').classList.remove('pen'); };
+// 地図を見て、選ぶ。opts: [[値, 見出し, 見た目]]
+export function redAsk(name, text, draw, opts) { red.k = 0; return new Promise(res => { redView(name, text, draw); redBtns(opts, v => { sfx('ok'); closeRed(); res(v); }); $('rdbtns').firstElementChild.focus({ preventScroll: true }); }); }
+// 赤い線を引く。指で左から右へなぞる。ボタンでも引ける
+export function redLine(name, text, draw) {
+  red.k = 0; return new Promise(res => {
+    redView(name, text, draw); red.pen = true; $('rdcv').classList.add('pen'); let end = false; const to = k => { if (end || k <= red.k) return; red.k = Math.min(1, k); draw($('rdcv').getContext('2d'), 840, 440, red.k); if (Math.random() < .3) sfx('tick'); if (red.k >= 1) { end = true; red.pen = false; sfx('good'); setTimeout(() => { closeRed(); res(); }, ui.fast ? 1 : 650); } }; red.to = to;
+    redBtns([['line', '赤い線を引く', 'r']], () => { if (ui.fast) return to(1); let k = red.k; const iv = setInterval(() => { k += .07; to(k); if (k >= 1 || end) clearInterval(iv); }, 25); });
+  });
+}
+{ const c = $('rdcv'); let x0 = null, k0 = 0; const X = e => { const r = c.getBoundingClientRect(); return (e.clientX - r.left) / r.width; }; c.addEventListener('pointerdown', e => { if (!red.pen) return; e.preventDefault(); x0 = X(e); k0 = red.k; try { c.setPointerCapture(e.pointerId); } catch { /* 無視してよい */ } }); c.addEventListener('pointermove', e => { if (red.pen && x0 != null) red.to(k0 + (X(e) - x0) / .34); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x0 = null; }); }
+
 // ---- 橋の設計台 ----
 export function design(S, span, depth) {
   return new Promise(res => {

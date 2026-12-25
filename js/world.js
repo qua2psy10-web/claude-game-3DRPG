@@ -83,7 +83,7 @@ export const uniforms = { uS: { value: survey }, uTime: { value: 0 }, uHero: { v
 const wobbleAt = (x, z, t) => (Math.sin(x * 0.35 + t * 1.1) * Math.cos(z * 0.3 + t * 0.8)) * 0.5 * smooth(4, 14, Math.hypot(x, z + 24));
 export function groundY(x, z) { return still() ? height(x, z) : height(x, z) + (1 - surveyed(x, z)) * wobbleAt(x, z, uniforms.uTime.value); }
 
-const GLSL = `
+export const GLSL = `
 uniform vec4 uS[8]; uniform float uTime, uBlue, uNight, uStill, uInk;
 float zcf(float x){ return -10. + 4.*(cos(x*.055)-1.); }
 float surv(vec2 p){ float s=0.;
