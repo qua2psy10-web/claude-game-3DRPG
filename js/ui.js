@@ -138,6 +138,48 @@ export function hitMark() {
   else { mark.miss++; li.textContent = other ? '48cm違う。もう片方のゼロで読んでいる' : `${Math.round(mm / 10)}cm ${e > 0 ? '高い' : '低い'}。もう一度`; li.className = 'b'; sfx('hurt'); mark.freeze = .8; }
   drawMark();
 }
+// ---- 割れ目を測る: 印の間が一寸になった瞬間に押す。同じ一寸でも、回を追うごとに早くひらく ----
+export const gauge = { on: false, gap: 0, freeze: 0, done: null, miss: 0, ok: false };
+export function startGauge(name, r) {   // r: {t, end, h: 一寸にかかった時間, sec: 画面での秒数}
+  Object.assign(gauge, { on: true, gap: -.18, r, freeze: 0, miss: 0, ok: false }); $('ggname').textContent = name; const li = $('ggreads').firstElementChild; li.textContent = `${r.t}、早まわし`; li.className = ''; $('gg').hidden = false; drawGauge(); $('ggbtn').focus({ preventScroll: true }); return new Promise(d => gauge.done = d);
+}
+function drawGauge() {
+  const c = $('ggcv'), g = c.getContext('2d'), W = c.width, H = c.height, k = 330, x0 = 190, v = Math.max(0, gauge.gap), x1 = x0 + v * k, jag = (x, s) => { g.beginPath(); g.moveTo(s < 0 ? 0 : W, 0); g.lineTo(x, 0); for (let y = 0; y <= H; y += 25) g.lineTo(x + Math.sin(y * .31) * 9 + Math.sin(y * .13) * 7, y); g.lineTo(s < 0 ? 0 : W, H); g.closePath(); g.fill(); };
+  g.fillStyle = '#1c130c'; g.fillRect(0, 0, W, H); g.fillStyle = '#a0805a'; jag(x0, -1); g.fillStyle = '#93744f'; jag(x1, 1); g.fillStyle = '#7f9a5644'; for (let i = 0; i < 26; i++) { const x = (i * 137) % W; if (x < x0 - 30 || x > x1 + 30) g.fillRect(x, (i * 89) % H, 22, 7); }
+  g.fillStyle = '#fbf6e8'; g.fillRect(x0 - 40, 26, W - x0 - 60, 74); g.fillStyle = '#26231d'; for (let i = 0; i <= 14; i++) { const x = x0 + i * k / 10; g.fillRect(x - 1.5, 26, 3, i % 5 ? 26 : 42); } g.font = '800 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('0', x0, 84); g.fillText('五分', x0 + k / 2, 84);
+  g.fillStyle = '#d5301f'; g.fillRect(x0 + k - 3, 26, 6, H - 60); g.fillRect(x0 + k - 44, 100, 88, 38); g.fillStyle = '#fff'; g.fillText('一寸', x0 + k, 120);
+  for (const [x, s] of [[x0, -1], [x1, 1]]) { g.fillStyle = '#26231d'; g.beginPath(); g.moveTo(x, 236); g.lineTo(x + s * 62, 208); g.lineTo(x + s * 62, 264); g.closePath(); g.fill(); g.fillRect(x + s * 31 - 31, 228, 62, 16); }
+  g.fillStyle = '#26231dcc'; g.fillRect(W - 268, H - 82, 252, 66); g.fillStyle = gauge.ok ? '#ffd45e' : '#fff'; g.font = '800 38px sans-serif'; const h = gauge.ok ? gauge.r.h : v * gauge.r.h; g.fillText(`${h >= 1 ? Math.floor(h + .001) : 0}時間${gauge.ok ? '' : String(Math.floor(h % 1 * 6) * 10).padStart(2, '0') + '分'}`, W - 142, H - 48);
+}
+export function tickGauge(dt) {
+  if (!gauge.on) return; if (gauge.freeze > 0) { gauge.freeze -= dt; if (gauge.freeze <= 0) { if (gauge.ok) { gauge.on = false; $('gg').hidden = true; gauge.done({ miss: gauge.miss }); } else gauge.gap = -.18; } return; }
+  gauge.gap += dt / gauge.r.sec; if (gauge.gap > 1.42) { gauge.gap = -.18; } drawGauge();
+}
+export function hitGauge() {
+  if (!gauge.on || gauge.freeze > 0) return; const e = gauge.gap - 1, li = $('ggreads').firstElementChild; gauge.ok = Math.abs(e) <= .13; if (gauge.ok) { li.textContent = `${gauge.r.end}で、一寸。${gauge.r.h}時間かかった`; li.className = 'g'; sfx('good'); gauge.freeze = 1.3; } else { gauge.miss++; li.textContent = e < 0 ? 'まだ一寸に足りない。もう一度' : '一寸を通りすぎた。もう一度'; li.className = 'b'; sfx('hurt'); gauge.freeze = .9; } drawGauge();
+}
+$('ggbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitGauge(); });
+
+// ---- 野帳の余白: 三つの点を通る線を下まで延ばし、くずれる時刻を読む。横は朝四時からの時間、縦は一寸にかかった時間 ----
+export const margin = { on: false, end: 30, freeze: 0, done: null, miss: 0, ok: false };
+const MGP = [[0, 24], [12, 12], [18, 6]], mgx = t => 92 + t * 21.6, mgy = h => 46 + (24 - h) * 12.6, mgAt = t => 24 * (1 - t / margin.end), mgHit = ([t, h]) => Math.abs(mgAt(t) - h) < .45;
+const clockAt = t => { const m = Math.round((t + 4) * 6) * 10, h = Math.floor(m / 60) % 24; return `${h < 4 ? '夜中' : h < 10 ? '朝' : h < 12 ? '昼まえ' : h < 16 ? '昼' : h < 19 ? '夕方' : '夜'}の${h > 12 ? h - 12 : h}時${m % 60 ? m % 60 + '分' : ''}`; };
+export function startMargin() { Object.assign(margin, { on: true, end: 31, freeze: 0, miss: 0, ok: false, drag: false }); const li = $('mgreads').firstElementChild; li.textContent = '赤い丸をつまんで動かす'; li.className = ''; $('mg').hidden = false; drawMargin(); $('mgbtn').focus({ preventScroll: true }); return new Promise(d => margin.done = d); }
+export function moveMargin(t) { if (!margin.on || margin.freeze > 0) return; margin.end = Math.min(33, Math.max(19.5, t)); drawMargin(); }
+function drawMargin() {
+  const c = $('mgcv'), g = c.getContext('2d'), W = c.width, H = c.height, y0 = mgy(0); g.fillStyle = '#fbf6e8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#a9c6cc88'; g.lineWidth = 1.5; g.beginPath(); for (let t = 0; t <= 33; t += 2) { g.moveTo(mgx(t), 24); g.lineTo(mgx(t), y0); } for (let h = 0; h <= 24; h += 3) { g.moveTo(92, mgy(h)); g.lineTo(W - 20, mgy(h)); } g.stroke();
+  g.strokeStyle = '#26231d'; g.lineWidth = 4; g.beginPath(); g.moveTo(92, 20); g.lineTo(92, y0); g.lineTo(W - 16, y0); g.stroke(); g.fillStyle = '#26231d'; g.font = '700 24px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'right'; for (const h of [24, 12, 6]) g.fillText(h, 72, mgy(h)); g.textAlign = 'center'; for (const [t, s] of [[0, '朝4時'], [12, '夕4時'], [18, '夜10時']]) g.fillText(s, mgx(t) + (t ? 0 : 6), y0 + 26);
+  g.fillStyle = '#6b655a'; g.font = '600 22px sans-serif'; g.textAlign = 'right'; g.fillText('たて: 一寸ひらくのに、かかった時間', W - 22, 42);
+  const [x1, y1] = [mgx(margin.end), y0]; g.strokeStyle = margin.ok ? '#174a39' : '#d5301f'; g.lineWidth = 6; g.setLineDash([]); g.beginPath(); g.moveTo(mgx(0), mgy(24)); g.lineTo(mgx(18), mgy(mgAt(18))); g.stroke(); g.setLineDash([16, 11]); g.beginPath(); g.moveTo(mgx(18), mgy(mgAt(18))); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+  for (const p of MGP) { const on = mgHit(p); g.beginPath(); g.arc(mgx(p[0]), mgy(p[1]), 13, 0, 7); g.fillStyle = on ? '#ffd45e' : '#fff'; g.fill(); g.strokeStyle = '#26231d'; g.lineWidth = 5; g.stroke(); }
+  g.beginPath(); g.arc(x1, y1, 19, 0, 7); g.fillStyle = margin.ok ? '#174a39' : '#d5301f'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const s = clockAt(margin.end); g.font = '800 30px sans-serif'; const w = g.measureText(s).width + 28, bx = Math.min(W - w - 6, x1 - w / 2); g.fillStyle = '#26231d'; g.fillRect(bx, y1 + 34, w, 46); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(s, bx + w / 2, y1 + 58);
+}
+export function tickMargin(dt) { if (margin.on && margin.freeze > 0) { margin.freeze -= dt; if (margin.freeze <= 0 && margin.ok) { margin.on = false; $('mg').hidden = true; margin.done({ miss: margin.miss }); } } }
+export function hitMargin() {
+  if (!margin.on || margin.freeze > 0) return; const e = margin.end - 24, li = $('mgreads').firstElementChild; margin.ok = Math.abs(e) <= .75; if (margin.ok) { margin.end = 24; li.textContent = '三つの点を通った。朝の四時に、行き当たる'; li.className = 'g'; sfx('settle'); margin.freeze = 1.6; } else { margin.miss++; li.textContent = e > 0 ? '線が、点の上を通っている。もう少し左へ' : '線が、点の下を通っている。もう少し右へ'; li.className = 'b'; sfx('hurt'); margin.freeze = .5; } drawMargin();
+}
+$('mgbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitMargin(); });
+{ const c = $('mgcv'), to = e => { const r = c.getBoundingClientRect(); moveMargin(((e.clientX - r.left) / r.width * c.width - 92) / 21.6); }; c.addEventListener('pointerdown', e => { e.preventDefault(); margin.drag = true; c.setPointerCapture?.(e.pointerId); to(e); }); c.addEventListener('pointermove', e => { if (margin.drag) to(e); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { margin.drag = false; }); }
 $('mkbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitMark(); });
 
 // ---- 橋の設計台 ----

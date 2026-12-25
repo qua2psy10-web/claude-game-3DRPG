@@ -139,8 +139,8 @@ export function paperize(mat, terrain = false, wet = false, live = false) {   //
       ${sea ? `if(vH>6.) discard; float dp = vW.y-vH; pc = mix(vec3(.50,.71,.82), vec3(.86,.94,.96), smoothstep(.78,.86,rp)*.8); outgoingLight = mix(outgoingLight*1.12, outgoingLight*.8, smoothstep(.4,3.5,dp)); diffuseColor.a = mix(.42,.9,smoothstep(.05,1.5,dp));   // 浅い所は透け、波打ち際は白く泡立つ
         float ed = 1.-smoothstep(.0,.16+.07*sin(uTime*1.6+vW.x*.6+sin(vW.z*.7)*1.5),dp); outgoingLight = mix(outgoingLight, vec3(.96,.99,.98), ed*.85); pc = mix(pc, vec3(.98), ed*.85); diffuseColor.a = max(diffuseColor.a, ed*.85); outgoingLight *= mix(vec3(1.), vec3(.42,.5,.66), uNight*uNight);` : ''}
       pc *= mix(vec3(1.), vec3(.24,.32,.50), uNight*uNight);   // 夜は、測っていない紙も暗い
-      if(uInk>.5){   // 測っていないが、名前を聞いた場所。墨絵のように薄く染まる
-        float bl = .5+.5*sin(vW.x*.9+sin(vW.z*.7)*1.6)*sin(vW.z*.8+sin(vW.x*.6)*1.3), l2 = clamp(dot(outgoingLight, vec3(.3,.59,.11)),0.,1.);
+      if(uInk>.5){   // 測っていないが、名前を聞いた場所。墨絵のように薄く染まる。夜は、色の戻った所だけが灯りに照らされたように明るい
+        float nn = uNight*uNight; pc *= 1.-nn*.6; outgoingLight *= mix(vec3(1.), vec3(1.75,1.42,.98), nn); float bl = .5+.5*sin(vW.x*.9+sin(vW.z*.7)*1.6)*sin(vW.z*.8+sin(vW.x*.6)*1.3), l2 = clamp(dot(outgoingLight, vec3(.3,.59,.11)),0.,1.);
         vec3 wash = mix(vec3(l2)*vec3(1.02,1.02,1.05)+.05, outgoingLight*1.08, .62); outgoingLight = mix(pc, wash, .74+.2*bl); }
       outgoingLight = mix(pc, outgoingLight, mix(smoothstep(.45,.55,sv), smoothstep(.02,.98,sv), uInk));
       ${terrain ? `outgoingLight = mix(outgoingLight, uBlue>.5 ? vec3(1.,.72,.25) : vec3(.72,.10,.05), (1.-smoothstep(.0,.09,abs(sv-.5)))*.9*(1.-uInk));` : ''}

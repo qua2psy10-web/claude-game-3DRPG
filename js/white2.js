@@ -9,7 +9,7 @@ import { audio, sfx } from './audio.js';
 import { ui, say, ask, toast, banner, fade, wait } from './ui.js';
 const hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const STEPS = ['sight', 'crow', 'muro', 'quiet', 'dry', 'done'], { spring: B, source: Q } = SATO;
-// 見通し。red の竹の手前で、red と blue が重なる所に立つ。from: 目安の立ち位置、wet: ニゴリが湧く所
+// 見通し。red の竹の手前で、red と blue が重なる所に立つ。from: 目安の立ち位置、wet: オドミが湧く所
 export const SIGHT = {
   kinu: { red: [-14.4, -27.4], blue: [-14.9, -13.6], from: [-14.2, -32.6], wet: [-16.4, -26.4], n: 2 },
   hagi: { red: [-9.4, -13.7], blue: [11.4, -14.4], from: [-13.6, -13.6], wet: [-8.6, -18.6], n: 2 },
@@ -38,13 +38,13 @@ export function white2(G, one) {
     { const q = k === 'tobi' ? -1 : 1; G.setCut(P.x - bx / l * (T ? 8 : 6) + bz / l * 4 * q, y + 5.6, P.z - bz / l * (T ? 8 : 6) - bx / l * 4 * q, mx + bx / l * 5, y + .6, mz + bz / l * 5, true); } toast(`${LINE[k]}に、縄を張った(${S.n}/3)`); await fast(600); sfx('settle'); await fast(2300);
     { const o = k === 'kinu' ? 1 : -1; P.x += bz / l * 1.15 * o; P.z -= bx / l * 1.15 * o; P.y = floor(P.x, P.z); }
     const a = P.yaw + Math.PI - .7; at(k, P.x + Math.sin(a) * 1.9, P.z + Math.cos(a) * 1.9, 0); face(k, P.x, P.z); { const t = npc.tsugumi, b = a + 1.15; t.x = P.x + Math.sin(b) * 2.4; t.z = P.z + Math.cos(b) * 2.4; face('tsugumi', P.x, P.z); } G.lookAtNpc(c); await say(Z2.tie[k]); G.gain(45);
-    if (S.n < 3) { wetUp(s); place(true); toast(Z2.nigori); return; }
+    if (S.n < 3) { wetUp(s); place(true); toast(Z2.odomi); return; }
     W.dark.far = 1; G.setCut(T ? 0 : 2, T ? 74 : 34, T ? 4 : -4, 0, 9, -25, true); sfx('settle'); await fast(900); await say(Z2.closed); S.step = 'crow'; await fade(true); W.dark.far = 0; place(); wetUp(s); await fade(false); toast('里の入口へ');
   });
   function wetUp(s) { sfx('splash'); for (let i = 0; i < s.n; i++) { const a = i * 2.2 + 1, x = s.wet[0] + Math.cos(a) * 1.5, z = s.wet[1] + Math.sin(a) * 1.5, f = G.addFoe('d', x, z); f.st = 'rise'; f.t = 1.3 + i * .35; f.minion = f.bold = true; G.burst(x, floor(x, z) + .3, z, '#a07a4c', 12, 4, 4); } }
   const drop = () => { for (const f of G.foes) if (f.kind === 'd' && f.st !== 'dead') G.settle(f, true); };
 
-  // ---- ニゴリ。土にもぐって近づき、足もとから飛びだす ----
+  // ---- オドミ。土にもぐって近づき、足もとから飛びだす ----
   function stepFoe(f, dt, d, active, safe) {
     if (f.kind !== 'd') return one.stepFoe(f, dt, d, active, safe); let nx = f.x, nz = f.z, sx = 1, sy = 1; const time = W.uniforms.uTime.value, live = G.mode === 'play', turn = r => { f.yaw += wrap(Math.atan2(P.x - f.x, P.z - f.z) - f.yaw) * Math.min(1, dt * r); };
     switch (f.st) {
@@ -159,7 +159,7 @@ export function white2(G, one) {
   const leave = async () => { if (await ask([['stay', 'もう少し、里にいる'], ['back', '谷へ戻る']]) === 'back') { npc.crow.h.shears.visible = true; await G.travel('valley', 0, 12, Math.PI); toast('里の外なので、ポルの布をほどいた'); } };
 
   const over = {
-    POWER: { ...one.POWER, d: { hp: 118, exp: 46 } }, makeFoe: k => k === 'd' ? M9.makeNigori() : one.makeFoe(k), stepFoe, stepBoss, winBoss, endBoss, place, enter, poke, aligned, tie, meet2: meet, SIGHT, B, get cd() { return cd; },
+    POWER: { ...one.POWER, d: { hp: 118, exp: 46 } }, makeFoe: k => k === 'd' ? M9.makeOdomi() : one.makeFoe(k), stepFoe, stepBoss, winBoss, endBoss, place, enter, poke, aligned, tie, meet2: meet, SIGHT, B, get cd() { return cd; }, get nawa() { return nawa; },
     calm: () => one.calm() && !G.foes.some(f => f.kind === 'd' && f.st !== 'dead'), bonus2: k => st()?.show === k,
     clearFx() { one.clearFx(); for (const o of ripples) { o.t = 9; o.m.visible = false; } },
     respawn: boss => { drop(); return boss && st() && past('quiet') ? [-19.4, -35.4] : one.respawn(boss); },

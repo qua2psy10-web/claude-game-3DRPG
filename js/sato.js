@@ -13,21 +13,36 @@ export const SATO = {
   path: { x: 19.6, z: -36 }, arena: { x: 23, z: -47, r: 10.4 }, cedars: [[14.6, -57.4], [24, -60.6], [33.2, -57]],
   spring: { x: -19, z: -50, r: 9.4 }, source: { x: -19, z: -57.4 }, water: null, open: () => false,   // 沢の源(第二章)。open: 割れ目をまたげるか
   crack: [[42, -51], [36.5, -53.4], [31, -54.4], [25, -55.8], [18, -53.4], [10.5, -47], [2, -43], [-8, -41.6], [-17, -40.4], [-25, -36]],
+  // 横の尾根へ上がる道(第三章)。stakes: 杭の候補。左右どちらかだけ、土が固い。west: 道が開いているか。fall: 山がくずれたあとは 1
+  way: [[-21, -28.6], [-27, -28.6], [-34, -23.5], [-38, -14.5], [-45, -13.4]], ridge: { x: -49, z: -20, r: 9.4, y: 20.6 }, stone: { x: -53.2, z: -23.4 }, west: () => false, fall: 0, giants: [], houses: [],
 };
+// 杭の候補。道の中心から左右に 2.1m。good の側がまっすぐな杉
+export const STAKES = [[-25.6, -28.6, 0, 1, 1], [-31.2, -25.6, .589, .808, -1], [-36.3, -18.4, .913, .406, -1], [-41.6, -14, .155, .988, 1]].map(([x, z, nx, nz, good]) => ({ x, z, good, at: s => ({ x: x + nx * 2.1 * s, z: z + nz * 2.1 * s }), side: (s, a) => ({ x: x + nx * 4.1 * s + nz * a, z: z + nz * 4.1 * s - nx * a }) }));
 const { arena: A, rows: ROWS, lane: LW, spring: B, source: Q } = SATO;
 const LIM = [[-90, 21], [-38, 21], [-14, 22], [-9.5, 13], [19, 13], [25, 24], [50, 24], [58, 9], [64, 7], [90, 7]];
 const lim = z => { for (let i = 1; i < LIM.length; i++) if (z <= LIM[i][0]) { const [a, p] = LIM[i - 1], [b, q] = LIM[i]; return p + (q - p) * (z - a) / (b - a); } return 7; };
+const RG = SATO.ridge, seg = (x, z, l) => { let m = 99; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], dx = l[i][0] - ax, dz = l[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; };
+export const westOut = (x, z) => Math.min(seg(x, z, SATO.way) - 3.6, Math.hypot(x - RG.x, z - RG.z) - RG.r);   // 尾根道から、どれだけ外か
 // 歩ける範囲から、どれだけ外にいるか(m)
-export const outer = (x, z) => Math.min(Math.max(Math.abs(x) - lim(z), z - 63, -38 - z), Math.hypot(x - A.x, z - A.z - .6) - 14.2, Math.hypot(x - B.x, z - B.z) - 13);
+export const outer = (x, z) => SATO.west() ? Math.min(inner(x, z), westOut(x, z)) : inner(x, z);
+const inner = (x, z) => Math.min(Math.max(Math.abs(x) - lim(z), z - 63, -38 - z), Math.hypot(x - A.x, z - A.z - .6) - 14.2, Math.hypot(x - B.x, z - B.z) - 13);
 const BASE = [[-80, 13], [-46, 12.6], [-37, 11], [-12, 10.6], [-8.5, 10.2], [19.5, 3.7], [24, 3.2], [40, 1.6], [64, 0], [90, 0]];
 const base = z => { for (let i = 1; i < BASE.length; i++) if (z <= BASE[i][0]) { const [a, p] = BASE[i - 1], [b, q] = BASE[i]; return p + (q - p) * (z - a) / (b - a); } return 0; };
-export function satoHeight(x, z) {
-  const o = outer(x, z), n = fbm(x * .1 + 31, z * .1 + 7) - .5, town = smooth(-8, -13, z); let h = base(z) + n * lerp(1.6, .5, town);
+// 西の斜面。尾根まで、ゆるく上がる
+const WEST = [[-90, 11], [-72, 16], [-58, 20.6], [-41, 20.6], [-21, 11.1], [90, 11.1]], cap = x => { for (let i = 1; i < WEST.length; i++) if (x <= WEST[i][0]) { const [a, p] = WEST[i - 1], [b, q] = WEST[i]; return p + (q - p) * (x - a) / (b - a); } return 11; };
+// くずれる土地。割れ目と古い線で囲まれた所
+const LAND = [...SATO.crack.slice(4), [-19.6, -37.2], [-14.4, -33], [-14.5, -24], [-14.9, -14.6], [-8, -13.7], [2, -14], [11.4, -14.4], [13.2, -18.4], [13.5, -27], [13.9, -36], [16.4, -45]], RING = [...LAND, LAND[0]];
+const inLand = (x, z) => { let c = false; for (let i = 0, j = LAND.length - 1; i < LAND.length; j = i++) { const [a, b] = LAND[i], [p, q] = LAND[j]; if (b > z !== q > z && x < (p - a) * (z - b) / (q - b) + a) c = !c; } return c; };
+export const mudDepth = (x, z) => { if (x < -30 || x > 24 || z < -58 || z > -9) return 0; const d = seg(x, z, RING); return smooth(-1.6, 3.6, inLand(x, z) ? d : -d) * (2.75 + (fbm(x * .16 + 3, z * .16) - .5) * 2.6); };
+export const satoHeight = (x, z) => rawHeight(x, z) + (SATO.fall ? mudDepth(x, z) : 0);
+export function rawHeight(x, z) {
+  const o = inner(x, z), n = fbm(x * .1 + 31, z * .1 + 7) - .5, town = smooth(-8, -13, z); let h = base(z) + n * lerp(1.6, .5, town);
   for (const p of SATO.pools) h -= .75 * (1 - smooth(1.2, 2.6, Math.hypot(x - p.x, z - p.z)));
   const f = SATO.field, d = Math.hypot((x - f.x) / 1.25, z - f.z); if (d < 9) h += (Math.round((f.z - z) * .42) * .28 - .1) * (1 - smooth(6, 8.6, d));   // 段々の田
   h -= .8 * (1 - smooth(.9, 2.1, Math.hypot(x - SATO.brook.x, z - SATO.brook.z)));
   const k = Math.hypot(x - A.x, z - A.z); h = lerp(12.6, h, smooth(9, 15, k)); { const q = Math.hypot(x - B.x, z - B.z); h = lerp(12.9, h, smooth(9, 14, q)) - .9 * (1 - smooth(1.6, 3, Math.hypot(x - Q.x, z - Q.z))); }
   if (o > 0) h += smooth(0, 5, o) * 3.4 + Math.min(26, Math.max(0, o - 2) * (z < -36 ? .95 : z > 50 ? .5 : .62)) * (.75 + fbm(x * .06, z * .06 + 9) * .6);
+  if (x < -20.5) { const w = smooth(-20.5, -23, x) * smooth(-52, -34, z) * (1 - smooth(-9, -2, z)), c = cap(x); if (w > 0) h = lerp(h, Math.min(h, c + .5 + n * 1.2), w); h = lerp(c + n * .25, h, smooth(-.6, 4.4, westOut(x, z))); }
   return h;
 }
 const PATHS = [[[0, 66], [0, 51], [0, 45]], [[0, -9], [0, -20], [1, -30]], [[0, -21], [-9, -20]], [[0, -22], [-9, -27], [-15.5, -29.5]], [[1, -20], [10.5, -18]], [[3, -25], [14, -31], [19.6, -36], [21, -42]]];
@@ -47,7 +62,7 @@ export const magari = () => merge([part(tube([[0, -.2, -.2], [0, .22, .75], [0, 
 export const sasa = () => merge([...Array(11)].map((_, i) => { const a = i * 2.4, r = .12 + (i % 4) * .17, t = .28 + (i % 3) * .16; return part(cone(.13, 1.25 + (i % 3) * .3, 4), ['#7f9b5e', '#94ad6c', '#6b8750'][i % 3], { p: [Math.cos(a) * r * 1.5, .5, Math.sin(a) * r * 1.5], r: [Math.sin(a) * t, a, -Math.cos(a) * t], s: [1, 1, .35] }); }), true);
 
 function buildSato(scene) {
-  makeGround(scene); const mat = paperize(new THREE.MeshLambertMaterial({ vertexColors: true })), R = rng(2803);
+  SATO.fall = 0; makeGround(scene); const mat = paperize(new THREE.MeshLambertMaterial({ vertexColors: true })), R = rng(2803);
   const add = (g, x, z, ry = 0, r = 0, y) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y ?? height(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); if (r) colliders.push({ x, z, r }); return m; };
   const spots = { sugi: [], magari: [], sasa: [], rock: [], tuft: [] }, all = [...SATO.pools, ...SATO.fakes.flat()], H = Math.hypot;
   const far = (x, z, m) => colliders.every(c => H(c.x - x, c.z - z) > m + c.r * .6);
@@ -58,25 +73,28 @@ function buildSato(scene) {
     for (const x of [-4.5, 4.5]) for (const dz of [-3.1, -1.1, .9, 2.9]) { spots.rock.push({ x, z: w.z + dz, s: .85 + R() * .4, y: R() * 6 }); colliders.push({ x, z: w.z + dz, r: 1.05 }); }
   }
   // 霧の森。淵とこだま岩のまわりは空けておく
-  for (let i = 0, n = 0; i < 4000 && n < 120; i++) { const x = (R() - .5) * 58, z = 22 + R() * 42; if (outer(x, z) > 7 || pathDist(x, z, PATHS) < 2.6 || !far(x, z, 2.5) || all.some(p => H(x - p.x, z - p.z) < 3.2) || H(x, z - 46) < 5 || H(x, z - 21) < 3.5) continue; const s = .95 + R() * .5; spots.sugi.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: .36 * s }); n++; }
+  for (let i = 0, n = 0; i < 4000 && n < 120; i++) { const x = (R() - .5) * 58, z = 22 + R() * 42; if (inner(x, z) > 7 || pathDist(x, z, PATHS) < 2.6 || !far(x, z, 2.5) || all.some(p => H(x - p.x, z - p.z) < 3.2) || H(x, z - 46) < 5 || H(x, z - 21) < 3.5) continue; const s = .95 + R() * .5; spots.sugi.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: .36 * s }); n++; }
   // 里をかこむ山と、杉林
   const keep = [...SATO.crack.map(([x, z]) => ({ x, z, m: 2.6 })), { ...SATO.home, m: 8 }, { ...SATO.brook, m: 4 }];
-  for (let i = 0, n = 0; i < 9000 && n < 215; i++) { const x = (R() - .5) * 118, z = 62 - R() * 134, o = outer(x, z), k = H(x - A.x, z - A.z); if (o < (z < -38 ? .6 : 1.6) || o > 24 || (o < 0 && k < 12) || !far(x, z, 2.7) || keep.some(p => H(x - p.x, z - p.z) < p.m) || SATO.cedars.some(c => H(x - c[0], z - c[1]) < 3.6)) continue; if (z < -38 && z > -52 && x > 4 && x < 12) continue; const bent = o < 7 && z < -10 && z > -36, s = 1 + R() * .6; spots[bent && R() < .6 ? 'magari' : 'sugi'].push({ x, z, s, y: bent ? (R() - .5) * .8 : R() * 6 }); colliders.push({ x, z, r: .36 * s }); n++; }
+  for (let i = 0, n = 0; i < 9000 && n < 215; i++) { const x = (R() - .5) * 118, z = 62 - R() * 134, o = inner(x, z), k = H(x - A.x, z - A.z); if (o < (z < -38 ? .6 : 1.6) || o > 24 || (o < 0 && k < 12) || !far(x, z, 2.7) || keep.some(p => H(x - p.x, z - p.z) < p.m) || SATO.cedars.some(c => H(x - c[0], z - c[1]) < 3.6)) continue; if (z < -38 && z > -52 && x > 4 && x < 12) continue; const bent = o < 7 && z < -10 && z > -36, s = 1 + R() * .6; spots[bent && R() < .6 ? 'magari' : 'sugi'].push({ x, z, s, y: bent ? (R() - .5) * .8 : R() * 6 }); colliders.push({ x, z, r: .36 * s }); n++; }
   for (let i = 0; i < 40; i++) { const a = R() * 6.28, r = 11.6 + R() * 2.2, x = A.x + Math.cos(a) * r, z = A.z + Math.sin(a) * r; if (H(x - SATO.path.x, z - SATO.path.z) < 5 || z < -52.5 || !far(x, z, 2.1)) continue; const s = 1.05 + R() * .4; spots.sugi.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: .4 * s }); }
   // 笹と草
   for (const p of all) for (let i = 0; i < 5; i++) { const a = i * 1.257 + p.x, r = 1.5 + (i % 2) * .5; spots.sasa.push({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, s: .85 + R() * .4, y: R() * 6 }); }
-  for (let i = 0; i < 1500; i++) { const x = (R() - .5) * 62, z = 62 - R() * 122, o = outer(x, z); if (o > 9 || pathDist(x, z, PATHS) < 1.5 || H(x - A.x, z - A.z) < 9 || H((x - SATO.field.x) / 1.25, z - SATO.field.z) < 6.4 || all.some(p => H(x - p.x, z - p.z) < 1.8)) continue; const wood = z > 21 || z < -38; if (R() < (wood ? .24 : .05)) { if (Math.abs(z - 20.4) > 2 && spots.sasa.length < 260) spots.sasa.push({ x, z, s: .5 + R() * .5, y: R() * 6 }); } else spots.tuft.push({ x, z, s: .6 + R() * .8, y: R() * 6 }); }
-  for (let i = 0, n = 0; i < 500 && n < 26; i++) { const x = (R() - .5) * 60, z = 60 - R() * 110, o = outer(x, z); if (o < .8 || o > 9 || !far(x, z, 2)) continue; const s = .6 + R() * 1; spots.rock.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: s }); n++; }
+  for (let i = 0; i < 1500; i++) { const x = (R() - .5) * 62, z = 62 - R() * 122, o = inner(x, z); if (o > 9 || pathDist(x, z, PATHS) < 1.5 || H(x - A.x, z - A.z) < 9 || H((x - SATO.field.x) / 1.25, z - SATO.field.z) < 6.4 || all.some(p => H(x - p.x, z - p.z) < 1.8)) continue; const wood = z > 21 || z < -38; if (R() < (wood ? .24 : .05)) { if (Math.abs(z - 20.4) > 2 && spots.sasa.length < 260) spots.sasa.push({ x, z, s: .5 + R() * .5, y: R() * 6 }); } else spots.tuft.push({ x, z, s: .6 + R() * .8, y: R() * 6 }); }
+  for (let i = 0, n = 0; i < 500 && n < 26; i++) { const x = (R() - .5) * 60, z = 60 - R() * 110, o = inner(x, z); if (o < .8 || o > 9 || !far(x, z, 2)) continue; const s = .6 + R() * 1; spots.rock.push({ x, z, s, y: R() * 6 }); colliders.push({ x, z, r: s }); n++; }
+  // 尾根道にかかる木はのけて、杭の候補のわきに、まっすぐな杉と曲がった杉を植える
+  for (const k in spots) spots[k] = spots[k].filter(p => { const w = westOut(p.x, p.z); if (p.x > -21 || w > (k === 'tuft' ? -1.5 : k === 'sasa' ? .3 : 1.3)) return true; const i = colliders.findIndex(c => c.x === p.x && c.z === p.z); if (i >= 0) colliders.splice(i, 1); return false; });
+  for (const q of STAKES) for (const s of [-1, 1]) for (const a of [-1.5, 1.5]) { const { x, z } = q.side(s, a); if (colliders.some(c => H(c.x - x, c.z - z) < 1.2)) continue; spots[s === q.good ? 'sugi' : 'magari'].push({ x, z, s: 1.2 + (a > 0 ? .12 : 0), y: s === q.good ? a : 1.57 + a * .2 }); colliders.push({ x, z, r: .32 }); }
   plant(scene, { sugi: sugi(), magari: magari(), sasa: sasa(), rock: flora.rock(), tuft: flora.tuft() }, spots, mat, ['sasa', 'tuft']);
 
   // 三本の大杉。三本目だけ、わずかに傾いている
   const giant = merge([part(cyl(.85, 1.25, 9, 10), '#7d553b', { p: [0, 4.4, 0] }), ...[...Array(6)].map((_, i) => part(cone(.5, 2.2, 5), '#6f4a33', { p: [Math.cos(i * 1.05) * 1.15, .6, Math.sin(i * 1.05) * 1.15], r: [Math.sin(i * 1.05) * -.35, 0, Math.cos(i * 1.05) * .35] })), part(new THREE.TorusGeometry(1.06, .13, 6, 18).rotateX(1.57), '#e3cf9a', { p: [0, 2.6, 0] }), ...[0, 1, 2, 3].map(i => part(box(.22, .5, .03), '#fdfaf0', { p: [Math.sin(i * 1.57) * 1.14, 2.25, Math.cos(i * 1.57) * 1.14], r: [0, i * 1.57, 0] })), part(cone(3.1, 4.4, 9), '#2f5a47', { p: [0, 9.6, 0] }), part(cone(2.5, 4, 9), '#386753', { p: [0, 12, 0], r: [0, .4, 0] }), part(cone(1.7, 3.6, 9), '#437a60', { p: [0, 14.2, 0], r: [0, .8, 0] })], true);
-  SATO.cedars.forEach(([x, z], i) => { const m = add(giant, x, z, i, 1.5, height(x, z) - .3); if (i === 2) m.rotation.set(.085, 2, .03, 'YXZ'); });
+  SATO.cedars.forEach(([x, z], i) => { const m = add(giant, x, z, i, 1.5, height(x, z) - .3); if (i === 2) m.rotation.set(.085, 2, .03, 'YXZ'); SATO.giants[i] = m; });
 
   // 里の家と小物
   const h1 = house('#e6dcc6', '#6b5a48', 5.4, 3.8), h2 = house('#e9e0cd', '#77664f'), h3 = house('#ded2ba', '#5f6458', 3.7);
   const thatch = merge([part(new THREE.CylinderGeometry(.001, 3.6, 2.3, 4, 1).rotateY(Math.PI / 4), '#b79a63', { s: [1.5, 1, 1.08] }), part(box(2.6, .35, .55), '#8c7346', { p: [0, 1.15, 0] })], true);
-  const home = (g, x, z, ry, r, roof) => { add(g, x, z, ry, r); if (roof) add(thatch, x, z, ry, 0, height(x, z) + 3.1); };
+  const home = (g, x, z, ry, r, roof) => { SATO.houses.push([add(g, x, z, ry, r), roof && add(thatch, x, z, ry, 0, height(x, z) + 3.1)].filter(Boolean)); };
   home(h1, SATO.home.x, SATO.home.z - 2, 0, 3.2, true); home(h2, -8.4, -30.6, .5, 2.8, true); home(h3, 9.6, -28.4, -.5, 2.6); home(h2, 18.2, -23.4, -1.3, 2.8, true); home(h3, -19, -23, 1.3, 2.5);
   const kaki = merge([...[-1, 1].map(s => part(cyl(.05, .06, 2.2), '#6b4a31', { p: [s * 1.5, 1.05, 0] })), part(cyl(.04, .04, 3.3), '#7d5a3d', { p: [0, 2.1, 0], r: [0, 0, 1.57] }), ...[...Array(8)].flatMap((_, i) => [0, 1, 2, 3].map(j => part(ico(.1), i % 2 ? '#e2772f' : '#d3632a', { p: [-1.25 + i * .36, 1.82 - j * .25, 0] })))], true);
   add(kaki, 5.3, -27.6, -.3, .5); add(kaki, 17, -30.6, -1.1, .5);
