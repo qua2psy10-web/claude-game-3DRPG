@@ -29,8 +29,9 @@ export async function say(lines) {
 // 選択肢。[[値, 見出し, 補足]]
 export function ask(options, title) {
   return new Promise(res => {
-    const p = $('ask'); p.replaceChildren(); if (title) p.append(el('p', 'q', title));
-    options.forEach(([v, label, note]) => { const b = el('button', '', label); b.dataset.v = v; if (note) b.append(el('small', '', note)); b.onclick = () => { sfx('ok'); p.hidden = true; res(v); }; p.append(b); });
+    const p = $('ask'); let armed = false; p.onpointerdown = () => { armed = true; }; p.replaceChildren();   // 「話す」を押した指を離しただけで、下に出た選択肢まで押されないようにする
+    if (title) p.append(el('p', 'q', title));
+    options.forEach(([v, label, note]) => { const b = el('button', '', label); b.dataset.v = v; if (note) b.append(el('small', '', note)); b.onclick = e => { if (e.detail && !armed) return; sfx('ok'); p.hidden = true; res(v); }; p.append(b); });
     p.hidden = false; p.querySelector('button').focus({ preventScroll: true });
   });
 }
