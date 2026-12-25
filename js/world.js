@@ -295,7 +295,7 @@ function buildValley(scene) {
 AREAS.valley = { height: valleyHeight, color: valleyColor, build: buildValley };
 
 // ---- 土地の出入り。一度作った土地は取っておく ----
-export const dark = { night: 0, dawn: 0, far: 0, mist: 0, moon: 0, haze: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面、moon は月明かり、haze は昼の霧
+export const dark = { night: 0, dawn: 0, far: 0, mist: 0, moon: 0, haze: 0, dusk: 0 };   // 外伝の夜と明け方、far は遠くまで見せる場面、moon は月明かり、haze は昼の霧
 const built = {};
 export const place = () => built[area];
 export function enter(scene, name) {
@@ -322,12 +322,12 @@ export function buildWorld(scene) {
 
   const skyA = [C('#ece8dc'), C('#dbe9e6')], skyB = [C('#dcdccf'), C('#6fb1cf')];
   const nightA = [C('#141d2c'), C('#c9bfb4')], nightB = [C('#070b14'), C('#8d9cab')];
-  const inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, tint = 0;
+  const duskA = C('#ffbf82'), duskB = C('#c56a66'), inkA = C('#8fb0d2'), inkB = C('#1f4a7d'); let mood = 0, tint = 0;
   return {
     update(dt, target, p, inked = 0) {   // inked: 青図の空
       uniforms.uTime.value += dt; mood += (target - mood) * Math.min(1, dt * .5); tint += (inked - tint) * Math.min(1, dt * (blue() ? .8 : 9));
       sky.material.uniforms.a.value.copy(skyA[0]).lerp(skyA[1], mood); sky.material.uniforms.b.value.copy(skyB[0]).lerp(skyB[1], mood); sky.material.uniforms.a.value.lerp(inkA, tint); sky.material.uniforms.b.value.lerp(inkB, tint);
-      if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : lerp(34, 5, dark.haze) + dark.far * 70; scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : lerp(104, 27, dark.haze) + dark.far * 100;
+      if (dark.dusk) { sky.material.uniforms.a.value.lerp(duskA, dark.dusk); sky.material.uniforms.b.value.lerp(duskB, dark.dusk); } if (dark.night) { sky.material.uniforms.a.value.copy(nightA[dark.dawn]); sky.material.uniforms.b.value.copy(nightB[dark.dawn]); } clouds.visible = !dark.night; uniforms.uNight.value = dark.night ? dark.dawn ? .45 : 1 : 0; scene.fog.near = dark.night ? dark.mist ? 11 : dark.dawn ? 28 : dark.far ? 36 : 12 : lerp(34, 5, dark.haze) + dark.far * 70; scene.fog.far = dark.night ? dark.mist ? 50 : dark.dawn ? 108 : dark.far ? 125 : 58 : lerp(104, 27, dark.haze) + dark.far * 100;
       scene.fog.color.copy(sky.material.uniforms.a.value); sky.position.set(p.x, 0, p.z); clouds.position.set(p.x * .8, 0, p.z * .8); clouds.rotation.y += dt * .004;
       built[area].update?.(uniforms.uTime.value, dt);
     },

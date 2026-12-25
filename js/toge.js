@@ -42,16 +42,18 @@ export function bake(geo, flat = 0) {
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return o;
 }
 // 絵の具の材質。土地と一緒に揺れる。sweep: 測ると、ぱたんと倒れて消える
-export function paint(sweep = false, extra = {}, see = true) {
+export const fold = { value: new THREE.Vector3(0, 0, -20) };   // x, z, r。この輪の中の絵がたたまれる
+export function paint(sweep = false, extra = {}, see = true) {   // sweep が 'fold' なら、測量ではなく fold の輪で倒れる
+  const gone = sweep === 'fold' ? '1.-smoothstep(uFold.z-7.,uFold.z,distance(anchor,uFold.xy))' : sweep ? 'smoothstep(.1,.7,surv(anchor))' : '0.';
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...extra });
   m.onBeforeCompile = sh => {
     for (const k of ['uS', 'uTime', 'uHero', 'uSee', 'uBlue', 'uNight', 'uStill', 'uInk']) sh.uniforms[k] = uniforms[k];
-    sh.vertexShader = 'varying vec3 vW; varying float vG;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
+    sh.uniforms.uFold = fold; sh.vertexShader = 'varying vec3 vW; varying float vG; uniform vec3 uFold;\n' + GLSL + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wq = vec4(transformed,1.);
       #ifdef USE_INSTANCING
-        vec2 anchor = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz; vG = ${sweep ? 'smoothstep(.1,.7,surv(anchor))' : '0.'}; wq.y *= 1.-vG; wq = instanceMatrix*wq;
+        vec2 anchor = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz; vG = ${gone}; wq.y *= 1.-vG; wq = instanceMatrix*wq;
       #else
-        vec2 anchor = (modelMatrix*wq).xz; vG = ${sweep ? 'smoothstep(.1,.7,surv(anchor))' : '0.'};
+        vec2 anchor = (modelMatrix*wq).xz; vG = ${gone};
       #endif
       wq = modelMatrix*wq; wq.y += (1.-surv(anchor))*wob(anchor); vW = wq.xyz; vec4 mvPosition = viewMatrix*wq; gl_Position = projectionMatrix*mvPosition;`);
     sh.fragmentShader = 'varying vec3 vW; varying float vG; uniform vec3 uHero; uniform float uSee;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
