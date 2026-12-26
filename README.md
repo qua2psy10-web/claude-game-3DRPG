@@ -1,6 +1,6 @@
 # 白地図の測量士
 
-歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第三部「白い所」は第一章「測らないでください」、第二章「言い伝えの線」、第三章「野帳の余白」の三章で完結する。第四部「歩かない地図」は第一章「白い所のない地図」、第二章「たぶんの絵師」、第三章「歩いた線、たぶんの線」の三章で完結する。第五部「動くゼロ」は十二年後の海の町から始まり、第一章「合わない九センチ」、川をさかのぼる第二章「動かない石」、嵐の一晩をすごす第三章「当番」の三章で完結する。第二部から第五部は、第一部を遊んでいなくてもタイトル画面から始められる。
+歩いて測ると土地に色が戻り、谷に橋を架けられる3DアクションRPG。ブラウザで動く。第一章、第二章「水の分かれ目」、第三章「測りすぎた町」の全三章で第一部が完結する。第一部を終えると、外伝「七月二日の使い」が遊べる。第二部「海のゼロ」は第一章「合わない橋」、第二章「二つのゼロ」、第三章「はじまりの点」の三章で完結する。第三部「白い所」は第一章「測らないでください」、第二章「言い伝えの線」、第三章「野帳の余白」の三章で完結する。第四部「歩かない地図」は第一章「白い所のない地図」、第二章「たぶんの絵師」、第三章「歩いた線、たぶんの線」の三章で完結する。第五部「動くゼロ」は十二年後の海の町から始まり、第一章「合わない九センチ」、川をさかのぼる第二章「動かない石」、嵐の一晩をすごす第三章「当番」の三章で完結する。第五部を終えると、半年後の春の後日談「春の棟上げ」が遊べる。第二部から第五部は、第一部を遊んでいなくてもタイトル画面から始められる。
 
 ## 遊び方
 
@@ -38,9 +38,10 @@
 | 第五部 第一章の台詞、ずれている所の説明、結末の文章 | `js/story14.js` |
 | 第五部 第二章の台詞、測らずに書いた一行の始末、結末の文章 | `js/story15.js` |
 | 第五部 第三章の台詞、堤の高さと段の数、これからの町、ポルを渡す相手、結末の文章 | `js/story16.js` |
-| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js`、第四部の峠は `js/toge.js`、紙すきの町と絵の里は `js/kasane.js`、千人の原は `js/hara.js`、第五部の海の町は `js/shiome.js`、川口から堰までの川すじは `js/kawasuji.js`、町の下と最後の白い所は `js/machinoshita.js` |
-| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` から `js/models10.js`、第四部は `js/models11.js` から `js/models13.js`(町の絵地図は `js/zu.js`)、第五部は `js/models14.js` から `js/models16.js` |
-| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js` から `js/white3.js`(主の体力は `BHP`、見通しの竹の場所は `SIGHT`、尾根道の杭の場所は `js/sato.js` の `STAKES`)、第四部は `js/map1.js`(主の体力は `BHP`、横と見なす角度は `SIDE`)、`js/map2.js`(主の体力は `BHP`、ゆらぐまでに打つ数は `need`)、`js/map3.js`(描き替わる場所は `ROWS`、主の体力は `BHP`、赤い線が残る秒数は `LIFE`)、第五部は `js/zero1.js`(主の体力は `BHP`、ずれを何倍に見せるかは `GX`、ずれている所は `js/shiome.js` の `SPOTS`)、`js/zero2.js`(測る区間と読みの数字は `LEGS`、前と後ろの差をどこまで許すかは `OK`、主の体力は `BHP`、ゆらぎの長さは `HT`、五つの石の場所は `js/kawasuji.js` の `STONES`)、`js/zero3.js`(主の体力は `BHP`、氷がとける秒数は `MELT`、望遠鏡をすえる所は `TOOL`、主を落とす床は `js/machinoshita.js` の `WARE`) |
+| 後日談の台詞、七本の柱、棟木に書く言葉、結びの文章 | `js/story17.js` |
+| 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js`、第四部の峠は `js/toge.js`、紙すきの町と絵の里は `js/kasane.js`、千人の原は `js/hara.js`、第五部の海の町は `js/shiome.js`、川口から堰までの川すじは `js/kawasuji.js`(秋と春の二つ。後日談の小屋の場所は `SITE`)、町の下と最後の白い所は `js/machinoshita.js` |
+| 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` から `js/models10.js`、第四部は `js/models11.js` から `js/models13.js`(町の絵地図は `js/zu.js`)、第五部は `js/models14.js` から `js/models16.js`、後日談は `js/models17.js` |
+| 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js` から `js/white3.js`(主の体力は `BHP`、見通しの竹の場所は `SIGHT`、尾根道の杭の場所は `js/sato.js` の `STAKES`)、第四部は `js/map1.js`(主の体力は `BHP`、横と見なす角度は `SIDE`)、`js/map2.js`(主の体力は `BHP`、ゆらぐまでに打つ数は `need`)、`js/map3.js`(描き替わる場所は `ROWS`、主の体力は `BHP`、赤い線が残る秒数は `LIFE`)、第五部は `js/zero1.js`(主の体力は `BHP`、ずれを何倍に見せるかは `GX`、ずれている所は `js/shiome.js` の `SPOTS`)、`js/zero2.js`(測る区間と読みの数字は `LEGS`、前と後ろの差をどこまで許すかは `OK`、主の体力は `BHP`、ゆらぎの長さは `HT`、五つの石の場所は `js/kawasuji.js` の `STONES`)、`js/zero3.js`(主の体力は `BHP`、氷がとける秒数は `MELT`、望遠鏡をすえる所は `TOOL`、主を落とす床は `js/machinoshita.js` の `WARE`)、後日談は `js/zero4.js`(石をたたく回数は `KNOCK`、やわらかい石は `SOFT`、筏が引っかかる所とたたく回数は `SNAG`、餅まきの秒数は `MOCHI`) |
 | 会話、測量、野帳などの画面 | `js/ui.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
 
@@ -68,9 +69,11 @@ node tools/zeroplay.mjs atara open               # 第五部 第一章の検査(
 node tools/zeroplay2.mjs arch machi              # 第五部 第二章の検査(ほかに iki kaeri boss yoru)
 node tools/zeroplay3.mjs hiru                    # 第五部 第三章の検査(ほかに yoru boss)
 node tools/zeroplay3.mjs asa - ban kiku          # 第五部 第三章の検査(夜明けから結末まで)
+node tools/zeroplay4.mjs fuda                    # 後日談の検査(ほかに ishi hashira yube)
+node tools/zeroplay4.mjs yube - hito mio 1        # 後日談の検査(棟木の言葉、ポルのいる所、前の部の選び方)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
 
-検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。第三部 第一章は、割れ目の見守り方が `eda` `naru` `muro`。第三部 第二章は、縄を見せる相手が `minna` `tsugumi` `matsu`。第三部 第三章は、地図の選び方が `noseru` `shiro` `sato` `abunai`。第四部 第一章は、谷の知らせ方が `fuda` `nawa` `michi`。第四部 第二章は、絵の里の始末が `kesu` `tobi` `chiisaku`。第四部 第三章は、千枚の地図の行き先が `yaku` `naosu` `iro` `issho`。第五部 第一章は、前に決めたゼロの場所が `machi` `shima` `atara` `ryo` `none`。第五部 第二章は、谷の橋が `girder` `arch` `rope` `cut`(外したまま)。第五部 第三章は、これからの町が `tomeru` `ban` `tsumu` `kaesu`、ポルを渡す相手が `saza` `mio` `ban` `kiku`。Playwright が必要。
+検査の引数は、橋が `girder` `arch` `rope`、結末が `open` `gate` `cut`、水の分け方が `ento` `ban` `ike`、境の決め方が `haba` `hiroba` `tachiai`。外伝は、道が `main`(本道だけ) `short`(近道だけ) `mix`、最後の選択が `meet` `letter` `cross`。第二部は、橋のつなぎ方が `dan` `saka` `ita`、部分が `boat` `new`(第二部だけを新しく始める) `boss` `last`。第二部 第三章は、ゼロの場所が `machi` `shima` `atara` `ryo`。第三部 第一章は、割れ目の見守り方が `eda` `naru` `muro`。第三部 第二章は、縄を見せる相手が `minna` `tsugumi` `matsu`。第三部 第三章は、地図の選び方が `noseru` `shiro` `sato` `abunai`。第四部 第一章は、谷の知らせ方が `fuda` `nawa` `michi`。第四部 第二章は、絵の里の始末が `kesu` `tobi` `chiisaku`。第四部 第三章は、千枚の地図の行き先が `yaku` `naosu` `iro` `issho`。第五部 第一章は、前に決めたゼロの場所が `machi` `shima` `atara` `ryo` `none`。第五部 第二章は、谷の橋が `girder` `arch` `rope` `cut`(外したまま)。第五部 第三章は、これからの町が `tomeru` `ban` `tsumu` `kaesu`、ポルを渡す相手が `saza` `mio` `ban` `kiku`。後日談は、棟木の言葉が `hito` `dare` `mina` `hi`。Playwright が必要。
 
 3D描画には [Three.js](https://threejs.org/) r180(MITライセンス)を `vendor` に同梱して使っている。

@@ -303,3 +303,44 @@ export function hitSoko() {
   if (!soko.on || soko.freeze > 0) return; const mm = Math.max(1, Math.round(Math.abs(soko.v - soko.aim) * 1000)), li = $('skreads').firstElementChild; if (mm <= 12) { soko.mm = mm; li.textContent = `そこ！　ずれ${mm}mm`; li.className = mm <= 4 ? 'g' : 'm'; sfx(mm <= 4 ? 'good' : 'ok'); soko.freeze = .9; } else { soko.miss++; li.textContent = `ずれ${mm}mm。${soko.aim.toFixed(2)}に来るのを待つ`; li.className = 'b'; sfx('hurt'); soko.freeze = .5; }
 }
 $('skbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSoko(); });
+
+// ---- 下げ振り: 左右の綱を引いて、柱をまっすぐにする ----
+export const sage = { on: false, t: 0, L: 0, v: 0, pull: 0, hold: 0, freeze: 0, mm: 0, done: null, dir: '' };
+export function startSage(name, dir) {
+  Object.assign(sage, { on: true, t: 0, L: (Math.random() < .5 ? -1 : 1) * (22 + Math.random() * 12), v: 0, pull: 0, hold: 0, freeze: 0, mm: 0, dir }); $('sgname').textContent = `${name}　${dir}`; $('sg').hidden = false; drawSage(); return new Promise(d => sage.done = d);
+}
+export const pullSage = v => { if (sage.on) sage.pull = v; };
+function drawSage() {
+  const c = $('sgcv'), g = c.getContext('2d'), W = c.width, H = c.height, { L, t } = sage, ok = Math.abs(L) <= 2.2, k = 3.1, b = 366, x0 = 250, top = x0 + L * k, y0 = 52; g.fillStyle = '#dfe9e2'; g.fillRect(0, 0, W, H); g.fillStyle = '#b9c79a'; g.fillRect(0, b, W, H - b); g.lineCap = 'round';
+  // 綱
+  for (const s of [-1, 1]) { const on = sage.pull === s; g.strokeStyle = on ? '#d5301f' : '#a8925f'; g.lineWidth = on ? 9 : 5; g.beginPath(); g.moveTo(top + s * 24, y0 + 34); g.lineTo(x0 + s * 226, b - 6); g.stroke(); }
+  g.fillStyle = '#c39a66'; g.strokeStyle = '#26231d'; g.lineWidth = 4; g.beginPath(); g.moveTo(top - 24, y0); g.lineTo(top + 24, y0); g.lineTo(x0 + 24, b); g.lineTo(x0 - 24, b); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#9a9184'; g.fillRect(x0 - 46, b, 92, 26); g.strokeRect(x0 - 46, b, 92, 26);
+  // 腕木と、おもりの糸
+  const px = top + 100, sw = Math.sin(t * 2.3) * 3 / (1 + t * .2); g.fillStyle = '#6b4a31'; g.fillRect(top + 20, y0 + 10, 84, 12); g.strokeStyle = ok ? '#1f7a45' : '#d5301f'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, y0 + 20); g.lineTo(px + sw, b - 40); g.stroke(); g.fillStyle = '#3a4a52'; g.beginPath(); g.moveTo(px + sw - 13, b - 42); g.lineTo(px + sw + 13, b - 42); g.lineTo(px + sw, b - 8); g.fill();
+  const u = 100, d = u + L, X = 520; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#26231d'; g.font = '700 28px sans-serif'; g.fillText('上のすき間', X, 74); g.fillText('下のすき間', X, 188); g.font = '800 54px sans-serif'; g.fillText((u / 10).toFixed(1) + 'cm', X, 128); g.fillStyle = ok ? '#1f7a45' : '#b3240f'; g.fillText((d / 10).toFixed(1) + 'cm', X, 242); g.font = '700 28px sans-serif'; g.fillText(ok ? 'そのまま、動かすな' : L > 0 ? '← 左の綱を引く' : '右の綱を引く →', X, 296);
+  g.fillStyle = '#c9d4c4'; g.fillRect(X, 318, 270, 20); g.fillStyle = '#1f7a45'; g.fillRect(X, 318, 270 * Math.min(1, sage.hold / .8), 20); g.strokeStyle = '#26231d'; g.lineWidth = 3; g.strokeRect(X, 318, 270, 20); document.querySelectorAll('#sgbtns button').forEach(q => q.classList.toggle('on', +q.dataset.v === sage.pull));
+}
+export function tickSage(dt) {
+  if (!sage.on) return; if (sage.freeze > 0) { sage.freeze -= dt; if (sage.freeze <= 0) { sage.on = false; $('sg').hidden = true; sage.done(sage.mm); } return; }
+  sage.t += dt; sage.v += sage.pull * 62 * dt; sage.v *= Math.exp(-dt * (sage.pull ? 2 : 5)); sage.L = Math.max(-46, Math.min(46, sage.L + sage.v * dt)); sage.hold = Math.abs(sage.L) <= 2.2 && Math.abs(sage.v) < 5 && !sage.pull ? sage.hold + dt : 0; drawSage(); if (sage.hold >= .8) { sage.mm = Math.max(1, Math.round(Math.abs(sage.L))); sage.pull = 0; sage.freeze = .7; sfx('good'); }
+}
+for (const b of document.querySelectorAll('#sgbtns button')) { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); pullSage(+b.dataset.v); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, () => pullSage(0)); b.addEventListener('contextmenu', e => e.preventDefault()); }
+const SGK = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }; addEventListener('keydown', e => { if (sage.on && SGK[e.code]) { e.preventDefault(); pullSage(SGK[e.code]); } }); addEventListener('keyup', e => { if (SGK[e.code] === sage.pull) pullSage(0); }); addEventListener('blur', () => pullSage(0));
+
+// ---- せーの: 輪が重なる「の！」で、綱を引く ----
+export const seno = { on: false, t: 0, h: 0, need: 6, n: 0, miss: 0, pressed: false, msg: '', freeze: 0, done: null, up: null };
+const SNT = 1.9, SNA = 1.42;   // 一回りの秒数と、「の！」の時刻
+export function startSeno(name, need, unit, up) { Object.assign(seno, { on: true, unit, t: 0, h: 0, need, n: 0, miss: 0, pressed: false, msg: '輪が重なったら、引く', freeze: 0, up }); $('snname').textContent = name; $('sn').hidden = false; drawSeno(); $('snbtn').focus({ preventScroll: true }); return new Promise(d => seno.done = d); }
+function drawSeno() {
+  const c = $('sncv'), g = c.getContext('2d'), W = c.width, H = c.height, d = seno.t - SNA, x = 200, y = H / 2, go = Math.abs(d) < .13; g.fillStyle = '#f3e3c4'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#26231d'; g.beginPath(); g.arc(x, y, 62, 0, 7); g.stroke(); g.fillStyle = go ? '#d5301f' : '#fbf6e6'; g.beginPath(); g.arc(x, y, 56, 0, 7); g.fill();
+  if (d < .3) { g.strokeStyle = '#d5301f'; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 62 + Math.max(-18, -d * 92), 0, 7); g.stroke(); } g.font = '800 46px sans-serif'; g.fillStyle = go ? '#fff' : '#26231d'; g.fillText(d < -.28 ? 'せー' : 'の！', x, y + 2);
+  const X = 420, k = Math.min(1, seno.h / seno.need); g.fillStyle = '#d6c39c'; g.fillRect(X, 40, 44, H - 80); g.fillStyle = '#c23b2a'; g.fillRect(X, 40 + (H - 80) * (1 - k), 44, (H - 80) * k); g.strokeStyle = '#26231d'; g.lineWidth = 4; g.strokeRect(X, 40, 44, H - 80); g.textAlign = 'left'; g.fillStyle = '#26231d'; g.font = '700 28px sans-serif'; g.fillText(seno.unit, X + 66, 66); g.font = '800 54px sans-serif'; g.fillText(Math.round(k * 100) + '%', X + 66, 122); g.font = '700 27px sans-serif'; g.fillText(seno.msg, X + 66, 206, 340);
+}
+export function tickSeno(dt) {
+  if (!seno.on) return; if (seno.freeze > 0) { seno.freeze -= dt; if (seno.freeze <= 0) { seno.on = false; $('sn').hidden = true; seno.done({ n: seno.n, miss: seno.miss }); } return; }
+  seno.t += dt; if (seno.t >= SNT) { seno.t -= SNT; if (!seno.pressed) seno.msg = 'つぎの「の！」で引く'; seno.pressed = false; sfx('tick'); } drawSeno();
+}
+export function hitSeno() {
+  if (!seno.on || seno.freeze > 0 || seno.pressed) return; const d = Math.abs(seno.t - SNA); if (seno.t < .5) return; seno.pressed = true; seno.n++; const v = d < .12 ? 1 : d < .27 ? .6 : 0; seno.h = Math.max(0, seno.h + (v || -.3)); if (!v) seno.miss++; seno.msg = v === 1 ? 'そろった！' : v ? '引けた。もうすこし合わせて' : seno.t < SNA ? '早い。綱がすべった' : 'おそい。綱がすべった'; sfx(v ? 'build' : 'hurt'); if (v === 1) sfx('knock'); seno.up?.(Math.min(1, seno.h / seno.need), v); if (seno.h >= seno.need - .01) { seno.msg = '上がった！'; seno.freeze = .8; sfx('good'); } drawSeno();
+}
+$('snbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSeno(); });
