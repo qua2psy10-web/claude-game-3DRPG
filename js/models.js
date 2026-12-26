@@ -139,7 +139,7 @@ export function makeStub() {   // 落ちた橋の跡
 
 // ---- 橋。u は谷の中心を0、両端を±1とした位置 ----
 export const deckY = { girder: () => .16, arch: u => .16 + 1.0 * (1 - u * u), rope: u => .16 - .95 * (1 - u * u) };
-export function makeBridge(type) {
+export function makeBridge(type, ground = height) {   // ground: 橋脚の台を置く地面。谷の外に置くときに渡す
   const g = new THREE.Group(), parts = [], L = HALF, Y = deckY[type], W1 = '#9a6a3d', W2 = '#b07d4a', W3 = '#74502f', S1 = '#a79d8e', S2 = '#bcb2a2', S3 = '#8d8375';
   const add = (list, u, y) => { const m = solid(list, [0, y ?? 0, -10 - u * L]); m.userData.u = u; parts.push(m); g.add(m); return m; };   // u=-1 が南岸
   const slope = u => Math.atan2(Y(u + .01) - Y(u - .01), .02 * L);
@@ -147,7 +147,7 @@ export function makeBridge(type) {
   if (type === 'girder') {
     for (const s of [-1, 0, 1]) add([-1, 0, 1].map(k => part(box(.34, .5, 2 * L / 3 + .2), W3, { p: [k * 1.15, 0, 0] })), s * .667, -.18);
     for (const s of [-1, 1]) {   // 木製の橋脚
-      const M = [], H = DEPTH - .4, zz = -10 - s * .333 * L, foot = height(0, zz);
+      const M = [], H = DEPTH - .4, zz = -10 - s * .333 * L, foot = ground(0, zz);
       for (const k of [-1, 1]) { M.push(part(box(.36, H + .3, .36), W1, { p: [k * 1.75, -H / 2, 0], r: [0, 0, k * .075] })); }
       for (const y of [.15, .45, .75]) M.push(part(box(3 + y * 1.6, .28, .3), W3, { p: [0, -H * y, 0] }));
       for (const k of [-1, 1]) M.push(part(box(.18, 5.6, .16), W2, { p: [0, -H * .3, k * .22], r: [0, 0, k * .72] }), part(box(.18, 6, .16), W2, { p: [0, -H * .6, k * .22], r: [0, 0, k * .78] }));
