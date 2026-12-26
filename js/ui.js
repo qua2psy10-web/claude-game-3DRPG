@@ -189,14 +189,17 @@ $('shbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitShio();
 // ---- ゆらぎごしに読む: ゆらぎがおさまった瞬間に押す ----
 export const kage = { on: false, t: 0, amp: 1, reads: [], base: [1, 1], freeze: 0, done: null, miss: 0 };
 let kgStaff = null;
+function staffArt(q, v, k, mid, r) {   // ポルの目盛り。mid の高さに v が来るように描く
+  q.fillStyle = '#fffdf4'; q.fillRect(60, 0, 150, q.canvas.height); q.textAlign = 'left'; q.textBaseline = 'middle'; const lo = Math.floor((v - r) * 100), hi = Math.ceil((v + r) * 100);
+  for (let j = lo; j <= hi; j++) { const y = mid + (v - j / 100) * k; q.fillStyle = Math.floor(j / 100) % 2 ? '#c42a1b' : '#1d1a16'; if (((j % 2) + 2) % 2 === 0) q.fillRect(60 + (j % 10 < 5 ? 0 : 28), y - k / 100, 40, k / 100); if (j % 10 === 0) { q.font = '800 48px sans-serif'; q.fillText((j / 100).toFixed(1), 122, y - 26); q.fillRect(60, y - 1.5, 150, 3); } }
+}
 export function startKage(name, base, tags) {   // base: 目盛りの読み tags: その見出し
   Object.assign(kage, { on: true, t: Math.random() * 6, reads: [], base, freeze: 0, miss: 0, o: { tags } }); $('kgname').textContent = name; $('kgreads').replaceChildren(...kage.o.tags.map(t => el('li', '', t))); $('kg').hidden = false; drawKage(); $('kgbtn').focus({ preventScroll: true }); return new Promise(d => kage.done = d);
 }
 const kgAmp = t => Math.min(1, Math.max(0, .5 + .62 * Math.sin(t * 1.05) + .16 * Math.sin(t * 2.3 + 1)));
 function drawKage() {
   const c = $('kgcv'), g = c.getContext('2d'), W = c.width, H = c.height, i = Math.min(kage.reads.length, kage.base.length - 1), v = kage.base[i], k = 1500, a = kage.amp; kgStaff ||= document.createElement('canvas');
-  if (kgStaff.v !== v) { kgStaff.v = v; kgStaff.width = 300; kgStaff.height = H + 120; const q = kgStaff.getContext('2d'), mid = (H + 120) / 2; q.fillStyle = '#fffdf4'; q.fillRect(60, 0, 150, H + 120); q.textBaseline = 'middle'; const lo = Math.floor((v - .2) * 100), hi = Math.ceil((v + .2) * 100);
-    for (let j = lo; j <= hi; j++) { const y = mid + (v - j / 100) * k; q.fillStyle = Math.floor(j / 100) % 2 ? '#c42a1b' : '#1d1a16'; if (((j % 2) + 2) % 2 === 0) q.fillRect(60 + (j % 10 < 5 ? 0 : 28), y - k / 100, 40, k / 100); if (j % 10 === 0) { q.font = '800 48px sans-serif'; q.fillText((j / 100).toFixed(1), 122, y - 26); q.fillRect(60, y - 1.5, 150, 3); } } }
+  if (kgStaff.v !== v) { kgStaff.v = v; kgStaff.width = 300; kgStaff.height = H + 120; staffArt(kgStaff.getContext('2d'), v, k, (H + 120) / 2, .2); }
   g.fillStyle = '#12201c'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.arc(W / 2, H / 2, H * .49, 0, 7); g.clip(); const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#dfe6da'); s.addColorStop(.62, '#e8d9b2'); s.addColorStop(1, '#cdb78c'); g.fillStyle = s; g.fillRect(0, 0, W, H);
   for (let y = 0; y < H; y += 5) { const dx = Math.sin(y * .05 + kage.t * 7) * 30 * a * a + Math.sin(y * .13 - kage.t * 9) * 12 * a, dy = Math.sin(y * .024 + kage.t * 5) * 34 * a; g.drawImage(kgStaff, 0, Math.max(0, 60 + y + dy), 300, 6, W / 2 - 135 + dx, y, 300, 6); }
   g.globalAlpha = .3 * a; g.fillStyle = '#fff3cf'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.restore();
@@ -266,3 +269,37 @@ export function design(S, span, depth) {
     p.hidden = false; $('dsclose').onclick = () => { p.hidden = true; res(null); };
   });
 }
+
+// ---- 自分で目盛りを読む: 十字線の所の数を三つから選ぶ ----
+export const yomu = { on: false, t: 0, v: 1, miss: 0, done: null, dark: false };
+export function startYomu(name, v, opts, dark = false) {
+  Object.assign(yomu, { on: true, t: 0, v, miss: 0, dark }); $('ymname').textContent = name; const u = $('ymopts'); u.replaceChildren(...opts.map(o => { const b = el('button', '', o.toFixed(2)); b.dataset.v = o; b.onclick = () => pickYomu(o, b); return b; })); $('ymsay').textContent = '数字の下の線から上へ、一目が一センチ'; $('ym').hidden = false; drawYomu(); u.firstElementChild.focus({ preventScroll: true }); return new Promise(d => yomu.done = d);
+}
+function pickYomu(o, b) {
+  if (!yomu.on || b.disabled || yomu.t < .35) return; if (Math.abs(o - yomu.v) < .001) { yomu.on = false; $('ym').hidden = true; sfx('good'); yomu.done(yomu.miss); return; } yomu.miss++; b.disabled = true; sfx('hurt'); $('ymsay').textContent = o > yomu.v ? 'もっと下だ。十字線の所を、もう一度' : 'もっと上だ。十字線の所を、もう一度';
+}
+function scope(g, W, H, dark, fn, tag) {   // 望遠鏡の丸い窓
+  g.fillStyle = '#12201c'; g.fillRect(0, 0, W, H); const cx = tag ? W * .36 : W / 2, r = H * .49; g.save(); g.beginPath(); g.arc(cx, H / 2, r, 0, 7); g.clip(); const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, dark ? '#0f1a2a' : '#e9dcae'); s.addColorStop(1, dark ? '#1d2c3c' : '#b9b48a'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.save(); fn(cx); g.restore(); if (dark) { const q = g.createRadialGradient(cx, H / 2, 40, cx, H / 2, r); q.addColorStop(0, 'rgba(255,190,90,.12)'); q.addColorStop(1, 'rgba(6,12,24,.72)'); g.fillStyle = q; g.fillRect(0, 0, W, H); } g.restore(); g.strokeStyle = dark ? '#ffd27a' : '#14100c'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - r, H / 2); g.lineTo(cx + r, H / 2); g.moveTo(cx, 10); g.lineTo(cx, H - 10); g.stroke(); return cx + r;
+}
+function strip(g, cx, H, v, k, r) { let c = strip.c ||= document.createElement('canvas'); if (c.width !== 300 || c.height !== H) { c.width = 300; c.height = H; } const q = c.getContext('2d'); q.clearRect(0, 0, 300, H); staffArt(q, v, k, H / 2, r); g.drawImage(c, cx - 135, 0); }
+function drawYomu() {
+  const c = $('ymcv'), g = c.getContext('2d'), W = c.width, H = c.height; scope(g, W, H, yomu.dark, cx => { g.translate(Math.sin(yomu.t * 1.7) * 7 + Math.sin(yomu.t * 4.1) * 2, 0); strip(g, cx, H, yomu.v, 1750, .14); });
+}
+export function tickYomu(dt) { if (!yomu.on) return; yomu.t += dt; drawYomu(); }
+
+// ---- 「そこ！」: ポルが上下する。十字線が、いる読みに来たら声をかける ----
+export const soko = { on: false, t: 0, v: 1, aim: 1, freeze: 0, mm: 0, miss: 0, done: null, dark: false };
+const sokoAt = t => Math.sin(t * .9) * .062 + Math.sin(t * 2.1 + 1) * .018;
+export function startSoko(name, aim, dark = false) {
+  Object.assign(soko, { on: true, t: Math.random() * 6, aim, freeze: 0, mm: 0, miss: 0, dark }); soko.v = aim + sokoAt(soko.t); $('skname').textContent = name; const li = $('skreads').firstElementChild; li.textContent = `いる読みは ${aim.toFixed(2)}`; li.className = ''; $('sk').hidden = false; drawSoko(); $('skbtn').focus({ preventScroll: true }); return new Promise(d => soko.done = d);
+}
+function drawSoko() {
+  const c = $('skcv'), g = c.getContext('2d'), W = c.width, H = c.height, off = Math.abs(soko.v - soko.aim), x = scope(g, W, H, soko.dark, cx => strip(g, cx, H, soko.v, 1750, .14), 1) + 40; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#f6f3e8'; g.font = '700 28px sans-serif'; g.fillText('いる読み', x, 80); g.fillText('いまの読み', x, 220); g.font = '800 58px sans-serif'; g.fillStyle = '#ffd45e'; g.fillText(soko.aim.toFixed(2), x, 142); g.fillStyle = off < .006 ? '#7fd08a' : off < .02 ? '#e0bd62' : '#f6f3e8'; g.fillText(soko.v.toFixed(3), x, 282); g.font = '700 26px sans-serif'; g.fillStyle = '#c8d2cc'; g.fillText(off < .006 ? 'いまだ' : soko.v > soko.aim ? 'もっと上げる' : 'もっと下げる', x, 330);
+}
+export function tickSoko(dt) {
+  if (!soko.on) return; if (soko.freeze > 0) { soko.freeze -= dt; if (soko.freeze <= 0 && soko.mm) { soko.on = false; $('sk').hidden = true; soko.done(soko.mm); } return; } soko.t += dt; soko.v = soko.aim + sokoAt(soko.t); drawSoko();
+}
+export function hitSoko() {
+  if (!soko.on || soko.freeze > 0) return; const mm = Math.max(1, Math.round(Math.abs(soko.v - soko.aim) * 1000)), li = $('skreads').firstElementChild; if (mm <= 12) { soko.mm = mm; li.textContent = `そこ！　ずれ${mm}mm`; li.className = mm <= 4 ? 'g' : 'm'; sfx(mm <= 4 ? 'good' : 'ok'); soko.freeze = .9; } else { soko.miss++; li.textContent = `ずれ${mm}mm。${soko.aim.toFixed(2)}に来るのを待つ`; li.className = 'b'; sfx('hurt'); soko.freeze = .5; }
+}
+$('skbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSoko(); });

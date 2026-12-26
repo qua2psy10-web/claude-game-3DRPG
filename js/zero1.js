@@ -220,7 +220,7 @@ export function zero1(G) {
   const ready = () => W.area === 'valley' && G.S.stage >= 18 && (G.S.zero1 || G.S.map3?.step === 'done'), rest = () => { if (G.S.hp < G.maxHp() || G.S.food < G.maxFood()) { G.S.hp = G.maxHp(); G.S.food = Math.max(G.S.food, G.maxFood()); toast('井戸の水で体力が戻り、むすびをもらった'); sfx('ok'); } };
 
   return {
-    CAST, POWER, SPOTS, NEED, A, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, enter, place, ally, stepAlly, deckAt, walkAt, pick, step, set, copies, get ghosts() { return ghosts; }, dress, start: r => G.act(() => start(r)), begun: () => !!G.S.zero1,
+    CAST, POWER, SPOTS, NEED, A, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, enter, place, ally, stepAlly, deckAt, walkAt, pick, step, set, copies, get lights() { return lights; }, get ghosts() { return ghosts; }, dress, start: r => G.act(() => start(r)), begun: () => !!G.S.zero1,
     spawns: () => calm() ? [] : SPAWN14, wade: () => 1, respawn: b => b ? [5.6, -43.6] : home(),
     zones: () => [...echoes.map(e => e.kind === 'ring' ? { x: e.x, z: e.z, r: e.r, t: e.t } : { lane: true, x: e.x, z: e.z, yaw: e.yaw, len: e.len, t: e.t - .3 })],
     onStage(x, z) { return deckAt(x, z) != null || walkAt(x, z) != null; },
