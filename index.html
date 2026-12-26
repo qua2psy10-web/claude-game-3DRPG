@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>白地図の測量士</title>
-<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架け、上流で水の分け方を決め、川下の町で境界の杭を抜く。全三章の第一部、大水の夜を走る外伝、海辺の町と島の高さをつなぐ第二部、測ることを禁じられた白い里を歩く第三部、歩かずに描かれた地図をたどる第四部、十二年後の港町から川をさかのぼり、動いた土地をさがし、嵐の一晩で堤を積み足す第五部の全三章までが入っている。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
+<meta name="claude:search" content="ブラウザで遊ぶ3DアクションRPG。見習い測量士が白紙の土地を歩いて測り、色と形を取り戻しながら谷に橋を架け、上流で水の分け方を決め、川下の町で境界の杭を抜く。全三章の第一部、大水の夜を走る外伝、海辺の町と島の高さをつなぐ第二部、測ることを禁じられた白い里を歩く第三部、歩かずに描かれた地図をたどる第四部、十二年後の港町から川をさかのぼり、動いた土地をさがし、嵐の一晩で堤を積み足す第五部の全三章、半年後の春の後日談までが入っている。紙と等高線の白い世界に、測った場所だけ草地や森の色が広がる。測量ゲーム、橋づくり、ロールプレイングゲーム。A 3D action RPG about surveying a blank map and building a bridge.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -111,6 +111,20 @@
   <canvas id="skcv" width="840" height="400"></canvas>
   <p>ポルが上がり下がりする。横の線が、いる読みに来たら押す。</p>
   <ul id="skreads"><li></li></ul><button id="skbtn">そこ！</button>
+</div>
+
+<div id="sg" class="inst" hidden>
+  <h2>下げ振り<small id="sgname"></small></h2>
+  <canvas id="sgcv" width="840" height="400"></canvas>
+  <p>綱を押しているあいだ、柱が動く。上と下のすき間をそろえて、手をはなす。</p>
+  <div id="sgbtns"><button data-v="-1">← 左の綱</button><button data-v="1">右の綱 →</button></div>
+</div>
+
+<div id="sn" class="inst" hidden>
+  <h2>せーの<small id="snname"></small></h2>
+  <canvas id="sncv" width="840" height="300"></canvas>
+  <p>赤い輪が、まん中の輪に重なる「の！」で押す。</p>
+  <button id="snbtn">引く</button>
 </div>
 
 <div id="mg" class="inst" hidden>
