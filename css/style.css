@@ -84,8 +84,8 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 .inst ul .g{background:var(--green);color:#fff}.inst ul .m{background:var(--gold)}.inst ul .b{background:#e9a99f}
 .inst button{width:100%;min-height:60px;background:var(--red);color:#fff;font-size:22px;border-radius:4px;touch-action:none}
 
-#rodcv,#tugcv,#mkcv,#ggcv,#shcv,#mgcv,#rdcv{display:block;width:100%;height:auto;margin-top:8px;border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
-@media(max-height:480px){#rod,#tug,#mk,#gg,#sh,#mg{width:min(640px,calc(100% - 28px));display:grid;grid-template-columns:1.15fr 1fr;gap:4px 14px;align-items:center}#rod h2,#rod p,#tug h2,#mk h2,#tug p,#mk p,#gg h2,#sh h2,#gg p,#sh p,#mg h2,#mg p{grid-column:2;margin:0}#rod canvas,#tug canvas,#mk canvas,#gg canvas,#sh canvas,#mg canvas{grid-column:1;grid-row:1/5;margin:0}#rod ul,#tug ul,#mk ul,#gg ul,#sh ul,#mg ul{grid-column:2;margin:0}#rod button,#tug button,#mk button,#gg button,#sh button,#mg button{grid-column:2;min-height:50px}}
+#rodcv,#tugcv,#mkcv,#ggcv,#shcv,#kgcv,#mgcv,#rdcv{display:block;width:100%;height:auto;margin-top:8px;border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
+@media(max-height:480px){#rod,#tug,#mk,#gg,#sh,#kg,#mg{width:min(640px,calc(100% - 28px));display:grid;grid-template-columns:1.15fr 1fr;gap:4px 14px;align-items:center}#rod h2,#rod p,#tug h2,#mk h2,#tug p,#mk p,#gg h2,#sh h2,#kg h2,#gg p,#sh p,#kg p,#mg h2,#mg p{grid-column:2;margin:0}#rod canvas,#tug canvas,#mk canvas,#gg canvas,#sh canvas,#kg canvas,#mg canvas{grid-column:1;grid-row:1/5;margin:0}#rod ul,#tug ul,#mk ul,#gg ul,#sh ul,#kg ul,#mg ul{grid-column:2;margin:0}#rod button,#tug button,#mk button,#gg button,#sh button,#kg button,#mg button{grid-column:2;min-height:50px}}
 #mgcv{touch-action:none;cursor:ew-resize}
 #rd{width:min(520px,calc(100% - 28px));z-index:3}#rd p{font:600 16px/1.6 var(--hand)}#rdbtns{display:grid;gap:8px}#rdbtns button{min-height:48px;font-size:17px;background:#fffdf5;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}#rdbtns .r{background:var(--red);color:#fff;box-shadow:none}#rdbtns .q{background:none;box-shadow:none;min-height:44px;font-size:16px;text-decoration:underline;text-underline-offset:4px}#rdcv.pen{touch-action:none;cursor:crosshair}
 @media(max-height:580px) and (min-width:600px){#rd{width:min(740px,calc(100% - 28px));bottom:10px;padding:10px 12px;display:grid;grid-template-columns:1.2fr 1fr;gap:2px 14px;align-items:start}#rd h2,#rd p,#rdbtns{grid-column:2;margin:0}#rdcv{grid-column:1;grid-row:1/4;margin:0}#rd h2{font-size:20px}#rd p{font-size:15px;line-height:1.45}#rdbtns{gap:6px}#rdbtns button{min-height:44px;font-size:16px}}
@@ -150,3 +150,10 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 /* 第二部 第三章: 野帳の頁を読む場面 */
 .past #view{filter:sepia(.6) saturate(.8) contrast(.95)}
 @media(max-height:480px){#ask{gap:7px;width:min(620px,calc(100% - 32px))}#ask .q{font-size:21px}#ask button{padding:6px 14px;min-height:44px;font-size:16px}#ask small{font-size:13.5px}#ask:has(small):has(button:nth-of-type(4)){grid-template-columns:1fr 1fr}#ask:has(small):has(button:nth-of-type(4)) .q{grid-column:1/3}}
+
+/* 第五部 第二章: 後ろと前の石までの遠さ。つまみがまん中に来れば、つりあっている */
+#hosu{margin-top:8px;background:var(--paper);border-radius:4px;padding:5px 10px 8px;box-shadow:0 0 0 1.5px var(--ink);font:700 14px/20px var(--ui)}
+#hosu .n{display:flex;justify-content:space-between}#hosu .n b{font-size:17px}
+#hosu .t{position:relative;height:10px;margin-top:4px;border-radius:5px;background:linear-gradient(90deg,#d9cfb8 0 40%,#8fc79a 40% 60%,#d9cfb8 60%)}
+#hosu u{position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--ink)}#hosu i{position:absolute;left:50%;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+#hosu.ok i{background:var(--green)}

@@ -186,6 +186,33 @@ export function hitShio() {
 }
 $('shbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitShio(); });
 
+// ---- ゆらぎごしに読む: ゆらぎがおさまった瞬間に押す ----
+export const kage = { on: false, t: 0, amp: 1, reads: [], base: [1, 1], freeze: 0, done: null, miss: 0 };
+let kgStaff = null;
+export function startKage(name, base, tags) {   // base: 目盛りの読み tags: その見出し
+  Object.assign(kage, { on: true, t: Math.random() * 6, reads: [], base, freeze: 0, miss: 0, o: { tags } }); $('kgname').textContent = name; $('kgreads').replaceChildren(...kage.o.tags.map(t => el('li', '', t))); $('kg').hidden = false; drawKage(); $('kgbtn').focus({ preventScroll: true }); return new Promise(d => kage.done = d);
+}
+const kgAmp = t => Math.min(1, Math.max(0, .5 + .62 * Math.sin(t * 1.05) + .16 * Math.sin(t * 2.3 + 1)));
+function drawKage() {
+  const c = $('kgcv'), g = c.getContext('2d'), W = c.width, H = c.height, i = Math.min(kage.reads.length, kage.base.length - 1), v = kage.base[i], k = 1500, a = kage.amp; kgStaff ||= document.createElement('canvas');
+  if (kgStaff.v !== v) { kgStaff.v = v; kgStaff.width = 300; kgStaff.height = H + 120; const q = kgStaff.getContext('2d'), mid = (H + 120) / 2; q.fillStyle = '#fffdf4'; q.fillRect(60, 0, 150, H + 120); q.textBaseline = 'middle'; const lo = Math.floor((v - .2) * 100), hi = Math.ceil((v + .2) * 100);
+    for (let j = lo; j <= hi; j++) { const y = mid + (v - j / 100) * k; q.fillStyle = Math.floor(j / 100) % 2 ? '#c42a1b' : '#1d1a16'; if (((j % 2) + 2) % 2 === 0) q.fillRect(60 + (j % 10 < 5 ? 0 : 28), y - k / 100, 40, k / 100); if (j % 10 === 0) { q.font = '800 48px sans-serif'; q.fillText((j / 100).toFixed(1), 122, y - 26); q.fillRect(60, y - 1.5, 150, 3); } } }
+  g.fillStyle = '#12201c'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.arc(W / 2, H / 2, H * .49, 0, 7); g.clip(); const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#dfe6da'); s.addColorStop(.62, '#e8d9b2'); s.addColorStop(1, '#cdb78c'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 5) { const dx = Math.sin(y * .05 + kage.t * 7) * 30 * a * a + Math.sin(y * .13 - kage.t * 9) * 12 * a, dy = Math.sin(y * .024 + kage.t * 5) * 34 * a; g.drawImage(kgStaff, 0, Math.max(0, 60 + y + dy), 300, 6, W / 2 - 135 + dx, y, 300, 6); }
+  g.globalAlpha = .3 * a; g.fillStyle = '#fff3cf'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.restore();
+  g.strokeStyle = '#14100c'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - H * .49, H / 2); g.lineTo(W / 2 + H * .49, H / 2); g.moveTo(W / 2, 12); g.lineTo(W / 2, H - 12); g.stroke(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#f6f3e8'; g.font = '700 26px sans-serif'; g.fillText(kage.o.tags[i], 26, 60); g.fillText('ゆらぎ', 660, 118); g.fillText('読み', 660, 268); g.font = '700 46px sans-serif'; g.fillText(a < .3 ? v.toFixed(3) : '?.???', 640, 318);
+  g.fillStyle = '#3a4a44'; g.fillRect(660, 136, 130, 24); g.fillStyle = a < .3 ? '#7fd08a' : a < .55 ? '#e0bd62' : '#e8683a'; g.fillRect(660, 136, Math.max(6, 130 * a), 24); g.strokeStyle = '#f6f3e8'; g.lineWidth = 2; g.strokeRect(660, 136, 130, 24); g.beginPath(); g.moveTo(660 + 39, 130); g.lineTo(660 + 39, 166); g.stroke();
+}
+export function tickKage(dt) {
+  if (!kage.on) return; if (kage.freeze > 0) { kage.freeze -= dt; if (kage.freeze <= 0 && kage.reads.length >= kage.base.length) { kage.on = false; $('kg').hidden = true; kage.done(Math.max(1, Math.round(kage.reads.reduce((a, b) => a + b, 0) / kage.reads.length))); } return; }
+  kage.t += dt * (1.5 + kage.reads.length * .2); kage.amp = kgAmp(kage.t); drawKage();
+}
+export function hitKage() {
+  if (!kage.on || kage.freeze > 0) return; const i = kage.reads.length, li = $('kgreads').children[i], mm = Math.max(1, Math.round(kage.amp * 22)), ok = kage.amp < .55;
+  if (ok) { li.textContent = `${kage.o.tags[i]} ${kage.base[i].toFixed(3)}　ずれ${mm}mm`; li.className = mm <= 4 ? 'g' : mm <= 8 ? 'm' : 'b'; kage.reads.push(mm); } else { kage.miss++; li.textContent = 'ゆれて読めない。おさまるのを待つ'; li.className = 'b'; } sfx(ok ? mm <= 4 ? 'good' : 'ok' : 'hurt'); kage.freeze = ok ? .8 : .5;
+}
+$('kgbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitKage(); });
+
 // ---- 野帳の余白: 三つの点を通る線を下まで延ばし、くずれる時刻を読む。横は朝四時からの時間、縦は一寸にかかった時間 ----
 export const margin = { on: false, end: 30, freeze: 0, done: null, miss: 0, ok: false };
 const MGP = [[0, 24], [12, 12], [18, 6]], mgx = t => 92 + t * 21.6, mgy = h => 46 + (24 - h) * 12.6, mgAt = t => 24 * (1 - t / margin.end), mgHit = ([t, h]) => Math.abs(mgAt(t) - h) < .45;

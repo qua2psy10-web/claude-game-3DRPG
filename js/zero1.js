@@ -25,6 +25,8 @@ export function zero1(G) {
   let made = false, was = false, joint = null, stone = null, board = null, desk = null, andon = null, lights = null, wear = null, seat = null, tell = null, two = null, copies = [], pegs = [], shadow = null; const anims = [], marks = {}, ghosts = {}, echoes = [], ally = { on: false };
   const run = (dur, fn, end) => anims.push({ t: 0, dur: ui.fast ? .05 : dur, fn, end }), anim = (dur, fn) => new Promise(r => run(dur, fn, r));
 
+  const dress = on => { if (on) wear ||= M14.makeWear(); if (!wear) return; if (wear.parent !== G.pole) G.pole.add(wear); wear.visible = on; };   // 十二年使ったポルの、はげと布
+
   // ---- 床と当たり判定 ----
   const dz = DECK.hi - DECK.lo, JK = () => G.S.sea?.joint || 'dan';
   function deckAt(x, z) {
@@ -65,15 +67,15 @@ export function zero1(G) {
     for (const [id, s] of Object.entries(SPOTS)) { const m = M.makeMarker(); m.position.set(s.x, s.deck ? DECK.lo : W.height(s.x, s.z), s.z); set.add(m); marks[id] = m; }
     marks.iso = M.makeMarker(); marks.iso.position.set(ISLE_POST.x, Math.max(.2, W.height(ISLE_POST.x, ISLE_POST.z)), ISLE_POST.z); set.add(marks.iso);
     shadow = M14.makeFutae5(true); shadow.group.visible = false; set.add(shadow.group); two = M14.makeFutae5(); two.group.visible = false; set.add(two.group); for (let i = 0; i < 4; i++) { const f = i ? M14.makeFutae5() : two; f.group.visible = false; set.add(f.group); copies.push(f); const p = M14.makeKugi(); p.visible = false; set.add(p); pegs.push(p); }
-    wear = M14.makeWear(); footing();
+    footing();
   }
   function putBoard() { const z = G.S.sea3?.zero; if (board || !z) return; board = M7.makeZeroBoard(z === 'atara' ? ['潮の当番', '19年 / 19年'] : ZERO[z].board); board.position.set(PED.x + 2.6, W.height(PED.x + 2.6, PED.z - 1.4), PED.z - 1.4); board.rotation.y = -.5; set.add(board); }
   const _h = new THREE.Vector3(); function halo() { const c = G.cam.position, a = andon.position; _h.set(a.x - c.x, 0, a.z - c.z).setLength(1.5); andon.halo.position.set(_h.x, .5, _h.z); }   // にじみは灯りの奥に置き、人の顔にかぶせない
   function light() { const s = step(), D = W.dark; if (!here()) return; D.dusk = s === 'tsuku' ? .75 : s === 'ban' ? 1 : s === 'done' ? .85 : 0; D.night = D.dawn = D.moon = 0; lights.visible = s === 'ban'; andon.visible = s === 'ban'; tide.y = ['tsuku', 'ban'].includes(s) ? -.35 : LOWT; }
   function sync() { const s = step(), S = st(); old.visible = s === 'kasane'; for (const k in SPOTS) { marks[k].visible = s === 'kasane'; marks[k].beam.visible = s === 'kasane' && !S.seen.includes(k); } marks.iso.visible = s === 'shima'; ghosts.oki.group.visible = true; if (shadow && !G.boss) { shadow.group.visible = false; copies.forEach(c => c.group.visible = false); pegs.forEach(c => c.visible = false); } }
-  function enter() { init(); putBoard(); anims.length = 0; clearFx(); W.setSurvey(0, 0, 0, 200, 0, true); light(); sync(); if (wear.parent !== G.pole) G.pole.add(wear); wear.visible = true; audio.theme = 12; }
+  function enter() { init(); putBoard(); anims.length = 0; clearFx(); W.setSurvey(0, 0, 0, 200, 0, true); light(); sync(); dress(true); audio.theme = 12; }
   function place() {
-    const on = here(); set.visible = on; for (const k of CAST) npc[k].hide = true; ally.on = false; if (wear) wear.visible = on; if (!on) { if (was) { was = false; W.dark.dusk = W.dark.night = W.dark.dawn = W.dark.far = 0; audio.roar = 0; } return; } was = true; for (const k in npc) npc[k].hide = true; const s = step(); light(); sync();
+    const on = here(); set.visible = on; for (const k of CAST) npc[k].hide = true; ally.on = false; dress(on); if (!on) { if (was) { was = false; W.dark.dusk = W.dark.night = W.dark.dawn = W.dark.far = 0; audio.roar = 0; } return; } was = true; for (const k in npc) npc[k].hide = true; const s = step(); light(); sync();
     const town = () => { const d = doorOf(HOMES[2], 1.3); at('hama2', d.x - 1.4, d.z + .3, 2.9); at('yodo2', 9.2, 25.2, .4); at('wakai', BX - 1.1, 19.4, 1.2, true); at('machi1', 1, 32.6, -1.2); at('machi2', -15.6, 28.7, .3); at('machi3', -9.6, 30.4, 1.5); };
     if (s !== 'ban') town(); if (s === 'tsuku' && G.S.zero1) { if (st().met.includes('saza')) at('saza2', HASHIRA.x + 1.2, HASHIRA.z + 1.3, .9, true); else at('saza2', pier.x - .4, 14.4, .3, true); } if (s === 'ban') at('saza2', HASHIRA.x + .9, HASHIRA.z + 1.2, .9, true);
     if (s === 'kasane' || s === 'shima') { ally.on = true; at('saza2', P.x - Math.sin(P.yaw) * 1.6, P.z - Math.cos(P.yaw) * 1.6, P.yaw, true); at('nami2', PED.x + 1.7, PED.z + 3.2, .6); at('isana2', PED.x + .3, PED.z + 2.6, .5); } if (s === 'futae') { at('nami2', 5.6, -46, .2); at('saza2', 3.6, -44.6, .3); }
@@ -218,7 +220,7 @@ export function zero1(G) {
   const ready = () => W.area === 'valley' && G.S.stage >= 18 && (G.S.zero1 || G.S.map3?.step === 'done'), rest = () => { if (G.S.hp < G.maxHp() || G.S.food < G.maxFood()) { G.S.hp = G.maxHp(); G.S.food = Math.max(G.S.food, G.maxFood()); toast('井戸の水で体力が戻り、むすびをもらった'); sfx('ok'); } };
 
   return {
-    CAST, POWER, SPOTS, NEED, A, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, enter, place, ally, stepAlly, deckAt, walkAt, pick, step, set, copies, get ghosts() { return ghosts; }, start: r => G.act(() => start(r)), begun: () => !!G.S.zero1,
+    CAST, POWER, SPOTS, NEED, A, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, here, enter, place, ally, stepAlly, deckAt, walkAt, pick, step, set, copies, get ghosts() { return ghosts; }, dress, start: r => G.act(() => start(r)), begun: () => !!G.S.zero1,
     spawns: () => calm() ? [] : SPAWN14, wade: () => 1, respawn: b => b ? [5.6, -43.6] : home(),
     zones: () => [...echoes.map(e => e.kind === 'ring' ? { x: e.x, z: e.z, r: e.r, t: e.t } : { lane: true, x: e.x, z: e.z, yaw: e.yaw, len: e.len, t: e.t - .3 })],
     onStage(x, z) { return deckAt(x, z) != null || walkAt(x, z) != null; },
