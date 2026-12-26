@@ -228,7 +228,7 @@ export function zero2(G, one) {
   const enterRiver = async () => { if (G.S.zero2) await goto(); else await start(); };
 
   return { ...one,
-    CAST: [...one.CAST, ...OWN], surf, pathX, FIRE5: TAKIBI, POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, enter, place, stepAlly, wade, get stones() { return Q; }, LEGS, bal, step2: step, start2: r => G.act(() => start(r)), mid, kage: { get list() { return netsu; }, get waves() { return kaze; } }, A6: A,
+    CAST: [...one.CAST, ...OWN], surf, pathX, FIRE5: TAKIBI, POWER, makeFoe, stepFoe, stepBoss, winBoss, endBoss, clearFx, floor, move, calm, enter, place, stepAlly, wade, get lights() { return one.lights; }, get stones() { return Q; }, LEGS, bal, step2: step, start2: r => G.act(() => start(r)), mid, kage: { get list() { return netsu; }, get waves() { return kaze; } }, A6: A,
     here: () => here() || one.here(), spawns: () => here() ? calm() ? [] : SPAWN15 : one.spawns(), respawn: b => here() ? b ? [Q.iwa.x - .5, Q.iwa.z + 2] : home() : one.respawn(b), hud: hosu,
     zones: () => here() ? [] : one.zones(), onStage: (x, z) => !here() && one.onStage(x, z),
     update(dt) {
