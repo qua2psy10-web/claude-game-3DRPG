@@ -16,9 +16,9 @@ h1{position:absolute;right:max(7vw,24px);top:7vh;writing-mode:vertical-rl;font:4
 h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5.2em;width:.14em;background:repeating-linear-gradient(var(--red) 0 .65em,#fffdf5 .65em 1.3em);box-shadow:0 0 0 2px var(--ink)}
 @media(max-aspect-ratio:1/1){h1{font-size:min(7vh,14vw)}#start{width:min(330px,82vw)!important}}
 #start{position:absolute;left:max(7vw,24px);bottom:max(8vh,30px);pointer-events:auto;width:min(300px,60vw)}
-#start p{font:600 18px/1.6 var(--hand);margin-bottom:14px}
+#start p{font:600 18px/1.6 var(--hand);margin-bottom:14px;text-shadow:0 0 5px #f3f0e6,0 0 5px #f3f0e6,0 0 5px #f3f0e6,0 0 8px #f3f0e6}
 #menu{display:grid;gap:10px}
-#menu{display:flex;flex-wrap:wrap}#menu[hidden]{display:none}#menu button{flex:1 1 100%}#menu button:is(#extra,#part2,#part3,#part4,#part5){flex:1 1 44%;font-size:13px;letter-spacing:0;white-space:nowrap;min-height:46px;padding:0 2px}#menu:has(#cont:not([hidden])):has(#extra:not([hidden])) #new{flex:1 1 44%;font-size:14px;min-height:46px}
+#menu{display:flex;flex-wrap:wrap}#menu[hidden]{display:none}#menu button{flex:1 1 100%}#menu button:is(#extra,#part2,#part3,#part4,#part5,#part6){flex:1 1 44%;font-size:13px;letter-spacing:0;white-space:nowrap;min-height:46px;padding:0 2px}#menu:has(#cont:not([hidden])):has(#extra:not([hidden])) #new{flex:1 1 44%;font-size:14px;min-height:46px}
 #menu button,#nameform button,#end button{font-size:18px;background:var(--green);color:#fff;min-height:54px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--green),inset 0 0 0 3px var(--gold)}
 #nameform{background:var(--paper);padding:14px;border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
 #nameform div{display:flex;gap:8px;margin-top:6px}
@@ -159,3 +159,10 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #hosu .t{position:relative;height:10px;margin-top:4px;border-radius:5px;background:linear-gradient(90deg,#d9cfb8 0 40%,#8fc79a 40% 60%,#d9cfb8 60%)}
 #hosu u{position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--ink)}#hosu i{position:absolute;left:50%;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
 #hosu.ok i{background:var(--green)}
+/* 入れかわる・望遠鏡 */
+#bKae{right:104px;bottom:96px;width:78px;height:78px;background:var(--gold)!important}#btns #bKae[hidden]{display:none}#btns #bKae b{font-size:30px}#bKae.call{animation:call 1.1s ease-in-out infinite}@keyframes call{50%{transform:scale(1.13);box-shadow:0 0 0 2px var(--ink),0 0 0 9px #e0341f66}}@media(prefers-reduced-motion:reduce){#bKae.call{animation:none;box-shadow:0 0 0 2px var(--ink),0 0 0 7px #e0341f88}}
+#nz{position:fixed;inset:0;z-index:2;touch-action:none;background:radial-gradient(circle at 50% 50%,#0000 0 35.6vmin,#26231d 36vmin,#1a1712 38vmin)}#nz .ito{position:absolute;left:50%;top:50%;width:1px;height:71vmin;transform:translate(-50%,-50%);background:#26231d}#nz .ito:after{content:"";position:absolute;left:-7vmin;width:14vmin;height:1px;top:50%;background:#26231d88}
+#nz .pan{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--paper);box-shadow:0 0 0 2px var(--ink);border-radius:6px;padding:12px 14px;text-align:center}#nz h2{font:400 21px/1.3 var(--disp)}#nz h2 small{display:block;font:600 14px var(--hand)}#nz p{font:600 15px/1.5 var(--hand);margin:6px 0 10px;min-height:3em;display:grid;place-content:center}
+#nzbtns{display:flex;gap:8px}#nzbtns button{flex:1;white-space:nowrap;min-height:58px;font-size:18px;background:#1f5c78;color:#fff;border-radius:4px;padding:0 2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#nzbtns #nzok{background:var(--red);font-size:21px}#nzbtns button.on{background:#0f3345}
+@media(min-aspect-ratio:1/1){#nz .pan{left:auto;right:14px;bottom:50%;transform:translateY(50%);width:max(216px,min(290px,calc(50vw - 38vmin - 20px)))}}@media(max-height:480px){#nz h2{font-size:17px}#nz p{font-size:13px;margin:3px 0 6px}#nzbtns button{min-height:50px;font-size:15px}#nzbtns #nzok{font-size:17px}}
+@media(max-height:480px){#bKae{right:112px;bottom:92px}}

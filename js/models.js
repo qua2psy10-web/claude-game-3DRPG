@@ -66,8 +66,8 @@ export function makeHuman(o) {
   h.walk = (dt, v) => {
     h.phase += dt * (v > .05 ? 6 + v * 6 : 2); const s = Math.sin(h.phase) * v;
     legL.rotation.x = s * .9; legR.rotation.x = -s * .9;
-    armL.rotation.x = -s * .7 + (o.lute ? -1.0 : 0); if (!h.armBusy) armR.rotation.x = s * .5 + (o.lute ? -1.1 : o.cane ? -.5 : o.pole ? -.55 : 0);
-    armL.rotation.z = -.14; armR.rotation.z = .14;
+    if (!h.both) armL.rotation.x = -s * .7 + (o.lute ? -1.0 : 0); if (!h.armBusy) armR.rotation.x = s * .5 + (o.lute ? -1.1 : o.cane ? -.5 : o.pole ? -.55 : 0);
+    if (!h.both) { armL.rotation.z = -.14; armR.rotation.z = .14; }
     const b = v > .05 ? Math.abs(Math.cos(h.phase)) * .05 * v : Math.sin(h.phase) * .012; body.position.y = b; head.position.y = 1.36 + b * 1.2;
   };
   return h;
