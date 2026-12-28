@@ -348,7 +348,7 @@ $('snbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSeno();
 
 // ---- 望遠鏡をのぞく: むこうの人を右へ左へ歩かせ、重なったら「そこ！」 ----
 export const nozo = { on: false, dir: 0, ok: null, done: null };
-export function startNozo(who, name, text, ok) { Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
+export function startNozo(who, name, text, ok, me) { $('nz').className = me ? 'me' : ''; $('nzok').textContent = me || 'そこ！'; Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
 export const sayNozo = t => { if ($('nzsay').textContent !== t) $('nzsay').textContent = t; };
 export function dirNozo(v) { if (!nozo.on) return; nozo.dir = v; document.querySelectorAll('#nzbtns button[data-v]').forEach(q => q.classList.toggle('on', +q.dataset.v === v)); }
 export function endNozo() { if (!nozo.on) return; dirNozo(0); nozo.on = false; $('nz').hidden = true; nozo.done(); }
@@ -356,3 +356,21 @@ export function hitNozo() { if (!nozo.on) return; dirNozo(0); nozo.ok?.(); }
 $('nzok').addEventListener('pointerdown', e => { e.preventDefault(); hitNozo(); }); $('nzok').addEventListener('keydown', e => e.preventDefault());
 for (const b of document.querySelectorAll('#nzbtns button[data-v]')) { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); dirNozo(+b.dataset.v); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, () => { if (nozo.dir === +b.dataset.v) dirNozo(0); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
 addEventListener('keydown', e => { if (nozo.on && SGK[e.code] && !e.repeat) { e.preventDefault(); dirNozo(SGK[e.code]); } }); addEventListener('keyup', e => { if (nozo.on && SGK[e.code] === nozo.dir) dirNozo(0); }); addEventListener('blur', () => dirNozo(0));
+
+// ---- 桶で、百かぞえる: 十かぞえるごとに、しずくが落ちる。六十から先は、数字が消える ----
+export const oke = { on: false, n: 0, v: 0, freeze: 0, miss: 0, w: {}, done: null };
+const OKR = 17;   // 一秒にかぞえる数
+export function startOke(name, w) { Object.assign(oke, { on: true, n: 0, freeze: 0, miss: 0, w }); $('okname').textContent = name; $('okhow').textContent = w.how; $('okbtn').textContent = w.stop; $('oksay').textContent = w.wait; $('oke').hidden = false; drawOke(); $('okbtn').focus({ preventScroll: true }); return new Promise(d => oke.done = d); }
+function drawOke() {
+  const c = $('okcv'), g = c.getContext('2d'), W = c.width, H = c.height, n = oke.n, k = (n % 10) / 10, x = 250, y0 = 300, up = Math.min(1.12, n / 100) * 150; g.fillStyle = '#2b2620'; g.fillRect(0, 0, W, H); g.fillStyle = '#5a5046'; g.fillRect(0, 0, W, 26); g.fillStyle = '#8fc4d4'; g.beginPath(); g.arc(x, 28 + (k < .55 ? 0 : (k - .55) / .45) ** 2 * (y0 - up - 40), k < .55 ? 5 + k * 12 : 10, 0, 7); g.fill();
+  g.fillStyle = '#5f9db3'; g.fillRect(x - 92, y0 - up, 184, up); if (k < .3 && n >= 10) { g.strokeStyle = '#dff3f8'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y0 - up, 20 + k * 200, 5 + k * 20, 0, 0, 7); g.stroke(); } g.strokeStyle = '#b58a5a'; g.lineWidth = 16; g.beginPath(); g.moveTo(x - 104, 110); g.lineTo(x - 96, y0 + 4); g.lineTo(x + 96, y0 + 4); g.lineTo(x + 104, 110); g.stroke();
+  const t = oke.freeze > 0 || n < 60 ? String(Math.floor(n)) : '……'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6f3e8'; g.font = '800 120px sans-serif'; g.fillText(t, 610, 160); g.font = '700 28px sans-serif'; g.fillStyle = '#c8bda6'; g.fillText('しずく', 610, 252); for (let i = 0; i < 10; i++) { g.fillStyle = i < Math.floor(n / 10) ? '#8fc4d4' : '#4a4239'; g.beginPath(); g.arc(610 + (i - 4.5) * 34, 296, 11, 0, 7); g.fill(); }
+}
+export function tickOke(dt) {
+  if (!oke.on) return; if (oke.freeze > 0) { oke.freeze -= dt; if (oke.freeze <= 0) { if (oke.good) { oke.on = false; $('oke').hidden = true; oke.done(Math.round(Math.abs(oke.n - 100)) + oke.miss * 3); } else { oke.n = 0; $('oksay').textContent = oke.w.wait; } } return; }
+  const a = Math.floor(oke.n / 10); oke.n += dt * OKR; if (Math.floor(oke.n / 10) > a) sfx('tick'); if (a < 6 && oke.n >= 60) $('oksay').textContent = oke.w.hide; if (oke.n > 125) hitOke(); else drawOke();
+}
+export function hitOke() {
+  if (!oke.on || oke.freeze > 0 || oke.n < 5) return; const e = oke.n - 100; oke.good = Math.abs(e) <= 8; oke.freeze = oke.good ? .9 : 1.5; if (!oke.good) oke.miss++; $('oksay').textContent = oke.good ? oke.w.ok : oke.w[e < 0 ? 'early' : 'late'].replace('{v}', Math.floor(oke.n)); sfx(oke.good ? 'good' : 'hurt'); drawOke();
+}
+$('okbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitOke(); });
