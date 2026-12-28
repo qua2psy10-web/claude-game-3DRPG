@@ -330,17 +330,29 @@ const SGK = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }; addEventListene
 // ---- せーの: 輪が重なる「の！」で、綱を引く ----
 export const seno = { on: false, t: 0, h: 0, need: 6, n: 0, miss: 0, pressed: false, msg: '', freeze: 0, done: null, up: null };
 const SNT = 1.9, SNA = 1.42;   // 一回りの秒数と、「の！」の時刻
-export function startSeno(name, need, unit, up) { Object.assign(seno, { on: true, unit, t: 0, h: 0, need, n: 0, miss: 0, pressed: false, msg: '輪が重なったら、引く', freeze: 0, up }); $('snname').textContent = name; $('sn').hidden = false; drawSeno(); $('snbtn').focus({ preventScroll: true }); return new Promise(d => seno.done = d); }
+const SNW = { msg: '輪が重なったら、引く', next: 'つぎの「の！」で引く', early: '早い。綱がすべった', late: 'おそい。綱がすべった', ok: 'そろった！', near: '引けた。もうすこし合わせて', fin: '上がった！', a: 'せー', b: 'の！', btn: '引く', how: '赤い輪が、まん中の輪に重なる「の！」で押す。', title: 'せーの' };
+export function startSeno(name, need, unit, up, words) { const w = seno.w = { ...SNW, ...words }; $('snbtn').textContent = w.btn; $('snhow').textContent = w.how; $('sn').querySelector('h2').firstChild.nodeValue = w.title; Object.assign(seno, { on: true, unit, t: 0, h: 0, need, n: 0, miss: 0, pressed: false, msg: w.msg, freeze: 0, up }); $('snname').textContent = name; $('sn').hidden = false; drawSeno(); $('snbtn').focus({ preventScroll: true }); return new Promise(d => seno.done = d); }
 function drawSeno() {
   const c = $('sncv'), g = c.getContext('2d'), W = c.width, H = c.height, d = seno.t - SNA, x = 200, y = H / 2, go = Math.abs(d) < .13; g.fillStyle = '#f3e3c4'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#26231d'; g.beginPath(); g.arc(x, y, 62, 0, 7); g.stroke(); g.fillStyle = go ? '#d5301f' : '#fbf6e6'; g.beginPath(); g.arc(x, y, 56, 0, 7); g.fill();
-  if (d < .3) { g.strokeStyle = '#d5301f'; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 62 + Math.max(-18, -d * 92), 0, 7); g.stroke(); } g.font = '800 46px sans-serif'; g.fillStyle = go ? '#fff' : '#26231d'; g.fillText(d < -.28 ? 'せー' : 'の！', x, y + 2);
+  if (d < .3) { g.strokeStyle = '#d5301f'; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 62 + Math.max(-18, -d * 92), 0, 7); g.stroke(); } g.font = '800 46px sans-serif'; g.fillStyle = go ? '#fff' : '#26231d'; g.fillText(d < -.28 ? seno.w.a : seno.w.b, x, y + 2);
   const X = 420, k = Math.min(1, seno.h / seno.need); g.fillStyle = '#d6c39c'; g.fillRect(X, 40, 44, H - 80); g.fillStyle = '#c23b2a'; g.fillRect(X, 40 + (H - 80) * (1 - k), 44, (H - 80) * k); g.strokeStyle = '#26231d'; g.lineWidth = 4; g.strokeRect(X, 40, 44, H - 80); g.textAlign = 'left'; g.fillStyle = '#26231d'; g.font = '700 28px sans-serif'; g.fillText(seno.unit, X + 66, 66); g.font = '800 54px sans-serif'; g.fillText(Math.round(k * 100) + '%', X + 66, 122); g.font = '700 27px sans-serif'; g.fillText(seno.msg, X + 66, 206, 340);
 }
 export function tickSeno(dt) {
   if (!seno.on) return; if (seno.freeze > 0) { seno.freeze -= dt; if (seno.freeze <= 0) { seno.on = false; $('sn').hidden = true; seno.done({ n: seno.n, miss: seno.miss }); } return; }
-  seno.t += dt; if (seno.t >= SNT) { seno.t -= SNT; if (!seno.pressed) seno.msg = 'つぎの「の！」で引く'; seno.pressed = false; sfx('tick'); } drawSeno();
+  seno.t += dt; if (seno.t >= SNT) { seno.t -= SNT; if (!seno.pressed) seno.msg = seno.w.next; seno.pressed = false; sfx('tick'); } drawSeno();
 }
 export function hitSeno() {
-  if (!seno.on || seno.freeze > 0 || seno.pressed) return; const d = Math.abs(seno.t - SNA); if (seno.t < .5) return; seno.pressed = true; seno.n++; const v = d < .12 ? 1 : d < .27 ? .6 : 0; seno.h = Math.max(0, seno.h + (v || -.3)); if (!v) seno.miss++; seno.msg = v === 1 ? 'そろった！' : v ? '引けた。もうすこし合わせて' : seno.t < SNA ? '早い。綱がすべった' : 'おそい。綱がすべった'; sfx(v ? 'build' : 'hurt'); if (v === 1) sfx('knock'); seno.up?.(Math.min(1, seno.h / seno.need), v); if (seno.h >= seno.need - .01) { seno.msg = '上がった！'; seno.freeze = .8; sfx('good'); } drawSeno();
+  if (!seno.on || seno.freeze > 0 || seno.pressed) return; const d = Math.abs(seno.t - SNA); if (seno.t < .5) return; seno.pressed = true; seno.n++; const v = d < .12 ? 1 : d < .27 ? .6 : 0; seno.h = Math.max(0, seno.h + (v || -.3)); if (!v) seno.miss++; seno.msg = v === 1 ? seno.w.ok : v ? seno.w.near : seno.t < SNA ? seno.w.early : seno.w.late; sfx(v ? 'build' : 'hurt'); if (v === 1) sfx('knock'); seno.up?.(Math.min(1, seno.h / seno.need), v); if (seno.h >= seno.need - .01) { seno.msg = seno.w.fin; seno.freeze = .8; sfx('good'); } drawSeno();
 }
 $('snbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSeno(); });
+
+// ---- 望遠鏡をのぞく: むこうの人を右へ左へ歩かせ、重なったら「そこ！」 ----
+export const nozo = { on: false, dir: 0, ok: null, done: null };
+export function startNozo(who, name, text, ok) { Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
+export const sayNozo = t => { if ($('nzsay').textContent !== t) $('nzsay').textContent = t; };
+export function dirNozo(v) { if (!nozo.on) return; nozo.dir = v; document.querySelectorAll('#nzbtns button[data-v]').forEach(q => q.classList.toggle('on', +q.dataset.v === v)); }
+export function endNozo() { if (!nozo.on) return; dirNozo(0); nozo.on = false; $('nz').hidden = true; nozo.done(); }
+export function hitNozo() { if (!nozo.on) return; dirNozo(0); nozo.ok?.(); }
+$('nzok').addEventListener('pointerdown', e => { e.preventDefault(); hitNozo(); }); $('nzok').addEventListener('keydown', e => e.preventDefault());
+for (const b of document.querySelectorAll('#nzbtns button[data-v]')) { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); dirNozo(+b.dataset.v); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, () => { if (nozo.dir === +b.dataset.v) dirNozo(0); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
+addEventListener('keydown', e => { if (nozo.on && SGK[e.code] && !e.repeat) { e.preventDefault(); dirNozo(SGK[e.code]); } }); addEventListener('keyup', e => { if (nozo.on && SGK[e.code] === nozo.dir) dirNozo(0); }); addEventListener('blur', () => dirNozo(0));
