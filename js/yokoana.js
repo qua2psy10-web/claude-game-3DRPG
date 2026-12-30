@@ -6,36 +6,37 @@ export const KUCHI = 60, MAE = 58, FACES = [31, 28, 25, 21.2];           // 口�
 export const HORA = { x: 3, s: 14, r: 8 }, TOMOSHI = [52, 42];             // 水の道の洞、線の上に下げた二つの灯り
 export const ana = { koma: { face: 31, open: false }, saza: { face: 31, open: false } };
 const hyp = Math.hypot, C = n => new THREE.Color(n);
-export const haba = s => 2.35 + 1.6 * smooth(4.4, 1.6, Math.abs(s - 46)) + .5 * smooth(2.2, .4, Math.abs(s - 34.6));   // 穴の幅の半分。46メートルの所は、荷車のすれちがう広い所
+const habaY = s => 2.35 + 1.6 * smooth(4.4, 1.6, Math.abs(s - 46)) + .5 * smooth(2.2, .4, Math.abs(s - 34.6));   // 穴の幅の半分。46メートルの所は、荷車のすれちがう広い所
+export const haba = habaY;
 // 歩ける範囲から、どれだけ外にいるか(m)
 export function yokoOuter(x, z) {
   const s = Math.abs(z), a = ana[z > 0 ? 'koma' : 'saza'], kuchi = Math.max(hyp(x, s - KUCHI) - 5.5, s - 64.6), michi = Math.max(Math.abs(x) - haba(s) + .5, (a.open ? 18 : a.face + .75) - s, s - KUCHI), hora = a.open ? hyp(x - HORA.x, s - HORA.s) - 7.1 : 99;
   return Math.min(kuchi, michi, hora);
 }
 export function yokoHeight(x, z) { const s = Math.abs(z), d = hyp(x - HORA.x, s - HORA.s); return Math.max(0, MAE - Math.max(21, Math.min(MAE, s))) * .005 - .42 * smooth(7.4, 3, d) + (noise(x * .9, z * .9) - .5) * .06; }
-const COL = { a: C('#8b7a63'), b: C('#6f6254'), w: C('#4c4a48'), k: C('#0c0907') };
+export const COL = { a: C('#8b7a63'), b: C('#6f6254'), w: C('#4c4a48'), k: C('#0c0907') };
 function color(x, z, out) {
   const s = Math.abs(z), k = Math.min(Math.max(hyp(x, s - KUCHI) - 6.1, s - 66), Math.max(Math.abs(x) - haba(s) - .1, FACES[0] - s, s - KUCHI)); out.copy(COL.a).lerp(COL.b, smooth(.3, .7, fbm(x * .5, z * .5)));
   if (Math.abs(x) < 1.35 && Math.abs(x) > .95) out.lerp(COL.b, .7); return out.lerp(COL.k, smooth(-.1, .3, k));   // 荷車のわだち
 }
-const IWA = ['#8a7f73', '#756b61', '#9a8d7c', '#6b6560', '#83776a', '#5f5a57'].map(C), HOR = ['#6d7a80', '#59666e', '#7f8a8c', '#4f5a62', '#667379'].map(C);
+export const IWA = ['#8a7f73', '#756b61', '#9a8d7c', '#6b6560', '#83776a', '#5f5a57'].map(C) , HOR = ['#6d7a80', '#59666e', '#7f8a8c', '#4f5a62', '#667379'].map(C);
 // 内がわだけが見える、岩の筒。外に出たカメラの前は、ふさがない
-export function tsutsu(a, b, seed = 1, wet = 0) {
+export function tsutsu(a, b, seed = 1, wet = 0, haba = habaY, up = .22) {   // haba: 穴の幅の半分 up: 広い所で、天井がどれだけ高くなるか
   const n = Math.max(2, Math.round((a - b) / .8)), P = [[-1, -.05], [-1.04, .9], [-1, 1.8], [-.72, 2.65], [-.25, 3.12], [.25, 3.16], [.74, 2.62], [1, 1.75], [1.03, .85], [1, -.05]], pos = [], col = [], c = new THREE.Color(), R = rng(seed * 97 + 5);
-  const at = (i, j) => { const s = lerp(a, b, i / n), [u, y] = P[j], e = j && j < P.length - 1 && i && i < n ? (noise(s * 1.7 + j * 3.1, j * 2.3 + seed) - .5) * .44 : 0, w = haba(s); return [u * w * (1 + e * .28), y + e * .7 * (y > 1 ? 1 : .4) + Math.max(0, w - 2.6) * .22 * (y > 2 ? 1 : 0), s]; };
+  const at = (i, j) => { const s = lerp(a, b, i / n), [u, y] = P[j], e = j && j < P.length - 1 && i && i < n ? (noise(s * 1.7 + j * 3.1, j * 2.3 + seed) - .5) * .44 : 0, w = haba(s); return [u * w * (1 + e * .28), y + e * .7 * (y > 1 ? 1 : .4) + Math.max(0, w - 2.6) * up * (y > 2 ? 1 : 0), s]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < P.length - 1; j++) { const p = at(i, j), q = at(i + 1, j), r = at(i, j + 1), t = at(i + 1, j + 1); c.copy(IWA[Math.floor(noise(i * .6 + seed, j * .9) * 5.99)]).multiplyScalar(.82 + R() * .22); if (wet && R() < wet) c.lerp(COL.w, .55); pos.push(...p, ...r, ...q, ...r, ...t, ...q); for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b); }
   return shell(pos, col);
 }
 // 岩のとびらのない部屋。gap(x, y, s) が真の所は、あけておく
-function heya(cx, cs, r, h, seed, tone, gap) {
+export function heya(cx, cs, r, h, seed, tone, gap) {
   const N = 44, K = 9, pos = [], col = [], c = new THREE.Color(), R = rng(seed), at = (i, j) => { const a = (i % N) / N * 6.2832, v = j / K, y = h * Math.sin(v * 1.5708), q = r * Math.cos(Math.max(0, v - .34) / .66 * 1.5708) * (1 + (noise(Math.cos(a) * 3 + seed, v * 5 + Math.sin(a) * 3) - .5) * (j > K - 2 ? 0 : .12)); return [cx + Math.cos(a) * q, y - .15, cs + Math.sin(a) * q]; };
   for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const p = at(i, j), q = at(i + 1, j), t = at(i, j + 1), u = at(i + 1, j + 1); if (gap((p[0] + u[0]) / 2, (p[1] + u[1]) / 2, (p[2] + u[2]) / 2)) continue; c.copy(tone[Math.floor(noise(i * .4 + seed, j * .8) * tone.length * .999)]).multiplyScalar(.84 + R() * .2 - j * .02); pos.push(...p, ...q, ...t, ...q, ...u, ...t); for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b); }
   return shell(pos, col);
 }
-function shell(pos, col) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; }
+export function shell(pos, col) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; }
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n), dode = r => new THREE.DodecahedronGeometry(r);
 // 山をささえる木の枠
-export const waku = s => { const w = haba(s) - .12; return [...[-1, 1].map(q => part(box(.2, 2.55, .24), '#8a6242', { p: [q * w, 1.27, s], r: [0, 0, q * .05] })), part(box(w * 2 + .1, .22, .26), '#7a5636', { p: [0, 2.6, s] })]; };
+export const waku = (s, haba = habaY, h = 2.6) => { const w = haba(s) - .12; return [...[-1, 1].map(q => part(box(.2, h - .05, .24), '#8a6242', { p: [q * w, h / 2 - .03, s], r: [0, 0, q * .05] })), part(box(w * 2 + .1, .22, .26), '#7a5636', { p: [0, h, s] })]; };
 export let mat = null;
 function build(scene) {
   makeGround(scene); mat = paperize(new THREE.MeshLambertMaterial({ vertexColors: true })); const day = new THREE.MeshBasicMaterial({ color: '#dff0f2', fog: false });

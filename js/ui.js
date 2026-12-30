@@ -374,3 +374,28 @@ export function hitOke() {
   if (!oke.on || oke.freeze > 0 || oke.n < 5) return; const e = oke.n - 100; oke.good = Math.abs(e) <= 8; oke.freeze = oke.good ? .9 : 1.5; if (!oke.good) oke.miss++; $('oksay').textContent = oke.good ? oke.w.ok : oke.w[e < 0 ? 'early' : 'late'].replace('{v}', Math.floor(oke.n)); sfx(oke.good ? 'good' : 'hurt'); drawOke();
 }
 $('okbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitOke(); });
+
+// ---- 槌の音を聞く: 大きい「ごん」が十、小さい「こん」が一。聞いたとおりに打って返す。noise は、まざるしずくの数 ----
+export const oto = { on: false, st: '', t: 0, seq: [], i: 0, n: 0, gon: 0, kon: 0, miss: 0, freeze: 0, waves: [], w: {}, done: null };
+const OTS = .62;   // 一打の間(秒)
+export function startOto(name, n, w, noise = 0) { Object.assign(oto, { on: true, n, w, noise, miss: 0, waves: [] }); $('otname').textContent = name; $('othow').textContent = w.how + (noise ? w.shizuku : ''); $('otg').textContent = `${w.gon}(十)`; $('otk').textContent = `${w.kon}(一)`; $('otc').textContent = w.kesu; $('ots').textContent = w.okuru; $('otm').textContent = w.mou; $('oto').hidden = false; kikuOto(); return new Promise(d => oto.done = d); }
+export function kikuOto() {
+  if (!oto.on || oto.freeze > 0) return; const q = [...Array(Math.floor(oto.n / 10)).fill('gon'), ...Array(oto.n % 10).fill('kon')]; for (let i = 0; i < oto.noise; i++) q.splice(1 + Math.floor(Math.random() * (q.length - 1)), 0, 'pota');
+  Object.assign(oto, { st: 'kiku', t: -.5, seq: q, i: 0, gon: 0, kon: 0, waves: [] }); $('otsay').textContent = oto.w.wait; otoBtns(); drawOto();
+}
+const otoBtns = () => { for (const k of ['otg', 'otk', 'otc', 'ots', 'otm']) $(k).disabled = oto.st !== 'kaesu'; };
+function drawOto() {
+  const c = $('otcv'), g = c.getContext('2d'), W = c.width, H = c.height, x = 250, y = H / 2; g.fillStyle = '#3a342d'; g.fillRect(0, 0, W, H); g.fillStyle = '#4b443b'; for (let i = 0; i < 26; i++) { const a = i * 97 % W, b = i * 61 % H, r = 22 + i % 5 * 9; g.beginPath(); g.moveTo(a, b - r); g.lineTo(a + r, b); g.lineTo(a + r * .3, b + r * .8); g.lineTo(a - r * .9, b + r * .3); g.fill(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; for (const q of oto.waves) { const k = q.t / (q.k === 'gon' ? .95 : .7), a = Math.max(0, 1 - k), R = q.k === 'gon' ? 40 + k * 210 : q.k === 'kon' ? 18 + k * 74 : 8 + k * 40, X = q.k === 'pota' ? 610 : x, Y = q.k === 'pota' ? 96 : y; g.globalAlpha = a; g.strokeStyle = q.k === 'pota' ? '#8fc4d4' : q.me ? '#f3d27a' : '#f0583c'; g.lineWidth = q.k === 'gon' ? 20 : 9; g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke(); g.fillStyle = q.k === 'pota' ? '#bfe3ec' : '#fff8e6'; g.font = `800 ${q.k === 'gon' ? 74 : q.k === 'kon' ? 42 : 24}px sans-serif`; g.fillText(q.k === 'pota' ? 'ぽた' : oto.w[q.k], X, Y); g.globalAlpha = 1; }
+  if (oto.st === 'kiku') { g.fillStyle = '#c8bda6'; g.font = '700 28px sans-serif'; g.fillText('むこうの音', 610, 230); } else { g.fillStyle = '#fff8e6'; g.font = '800 92px sans-serif'; g.fillText(String(oto.gon * 10 + oto.kon), 610, 96); g.font = '700 26px sans-serif'; g.fillStyle = '#c8bda6'; g.fillText(`${oto.w.gon} ${oto.gon}　${oto.w.kon} ${oto.kon}`, 610, 178); for (let i = 0; i < oto.gon; i++) { g.fillStyle = '#f3d27a'; g.beginPath(); g.arc(470 + i * 40, 226, 15, 0, 7); g.fill(); } for (let i = 0; i < oto.kon; i++) { g.fillStyle = '#f3d27a'; g.beginPath(); g.arc(470 + i * 32, 264, 9, 0, 7); g.fill(); } }
+}
+const naru = (k, me) => { oto.waves.push({ k, t: 0, me }); sfx(k); };
+export function tickOto(dt) {
+  if (!oto.on) return; for (const q of oto.waves) q.t += dt; oto.waves = oto.waves.filter(q => q.t < 1); if (oto.freeze > 0) { oto.freeze -= dt; if (oto.freeze <= 0) { oto.freeze = 0; if (oto.good) { oto.on = false; $('oto').hidden = true; return void oto.done(oto.miss); } kikuOto(); } return drawOto(); }
+  if (oto.st === 'kiku') { oto.t += dt; if (oto.t >= OTS) { oto.t -= OTS; if (oto.i < oto.seq.length) naru(oto.seq[oto.i++]); else { oto.st = 'kaesu'; $('otsay').textContent = oto.w.kaesu; otoBtns(); $('otk').focus({ preventScroll: true }); } } } drawOto();
+}
+export function hitOto(k) {   // k: gon, kon, kesu, okuru, mou
+  if (!oto.on || oto.st !== 'kaesu' || oto.freeze > 0) return; if (k === 'mou') return kikuOto(); if (k === 'kesu') { oto.gon = oto.kon = 0; sfx('tick'); } else if (k === 'okuru') { if (!oto.gon && !oto.kon) return; oto.good = oto.gon * 10 + oto.kon === oto.n; if (!oto.good) oto.miss++; oto.freeze = oto.good ? 1 : 1.5; $('otsay').textContent = oto.good ? oto.w.ok : oto.w.ng; sfx(oto.good ? 'good' : 'hurt'); oto.st = 'owari'; otoBtns(); oto.st = 'kaesu'; } else if (oto[k] < 9) { oto[k]++; naru(k, true); } drawOto();
+}
+for (const [id, k] of [['otg', 'gon'], ['otk', 'kon'], ['otc', 'kesu'], ['ots', 'okuru'], ['otm', 'mou']]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); hitOto(k); });
+addEventListener('keydown', e => { if (!oto.on || e.repeat) return; const k = { ArrowUp: 'gon', KeyW: 'gon', ArrowDown: 'kon', KeyS: 'kon', Space: 'kon', Enter: 'okuru', Backspace: 'kesu', KeyR: 'mou' }[e.code]; if (k) { e.preventDefault(); hitOto(k); } });
