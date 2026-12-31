@@ -189,7 +189,7 @@ export function zero4(G, one) {
   // ---- 行き来 ----
   const home = () => { const s = step(), S = st(), l = S.fuda.at(-1); return s === 'fuda' ? AT[l || 'kuchi'] : s === 'nagasu' ? AT.seki : L2(0, 5.6); };
   const go4 = async () => { if (!S4()) return start(); const p = home(); await G.travel('harukawa', p.x, p.z, step() === 'fuda' ? Math.PI : RY + Math.PI); }, machi = async () => { await G.travel('shiome', 2.6, 28.6, Math.PI); }, tani = async () => { await G.travel('valley', W.FIRE.x + 1.6, W.FIRE.z + 1.8, Math.PI); toast('昔の頁へ戻った'); }, word = () => S4() ? T.again : T.go;
-  const menu = async (list, title) => { const m6 = G.page6?.(); const r = await ask([...(m6 ? [['mukou', m6]] : []), ['haru', word()], ...list.filter(q => q[0] !== 'haru')], title); if (r === 'mukou') await G.go6(); else if (r === 'haru') await go4(); else if (r === 'ban') await one.go3(); else if (r === 'kawa') await one.river(); else if (r === 'tani') await tani(); };
+  const menu = async (list, title) => { const m6 = G.page6?.(), m7 = G.page7?.(); const r = await ask([...(m7 ? [['kura', m7]] : []), ...(m6 ? [['mukou', m6]] : []), ['haru', word()], ...list.filter(q => q[0] !== 'haru')], title); if (r === 'kura') await G.go7(); else if (r === 'mukou') await G.go6(); else if (r === 'haru') await go4(); else if (r === 'ban') await one.go3(); else if (r === 'kawa') await one.river(); else if (r === 'tani') await tani(); };
 
   return { ...one,
     floor, move, wade, enter, place, stepAlly, step4: step, start4: () => G.act(start), mine4: mine, D4: { AT, STONE, L2, MEET, ROPE, mochi, SITE, get raft() { return raft; }, get rain() { return rain; }, get ikada() { return ikada; }, get koya() { return koya; }, SNAG },
