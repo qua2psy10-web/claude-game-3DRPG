@@ -72,7 +72,7 @@ export function kura1(G, one) {
   async function open() {
     const S = S9(); people(); const c = { x: 11.6, z: 18.6 }; stand(c.x, c.z, muki(c, TEN[0])); at('saza2', c.x + 1.5, c.z + .5, muki(c, TEN[0])); at('crow2', c.x - 1.6, c.z - .3, muki(c, TEN[0])); const oka = () => cam([13.2, 5, far(9)], [5.4, 4.4, 40]), kuraV = () => cam([5.4, 9.4, 31 - far(2)], [0, 9.4, 52]), all = () => cam([c.x + far(1.6), H(c.x, c.z) + 2.3, c.z + far(5.6)], [c.x, H(c.x, c.z) + 1, c.z]); wide = all; marker.visible = false;
     oka(); await fade(false); await banner('第七部　先生の蔵', '第一章　返しに来い', 3200); await say(T.open.slice(0, 1)); await talk(T.open.slice(1, 3)); kuraV(); await say(T.open.slice(3, 4)); shot(npc.saza2); await say(T.open.slice(4, 5)); cam([3.4, 9.6, 38.6 - far(1)], [0, 9.4, 52]); await say(T.open.slice(5, 6)); await talk(T.open.slice(6)); self(); await say(T.chizu.slice(0, 1)); kuraV(); await say(T.chizu.slice(1));
-    await fade(true); at('crow2', IDO.x, IDO.z, -2.6); stand(9.6, 27.4, .1); at('saza2', 8.2, 28.6, 1.6); two(P, npc.crow2); two(npc.saza2, npc.crow2); two(npc.crow2, P); wide = () => cam([14.4, H(14, 31) + 2.6, 31 + far(1.4)], [12, 2, 26]); shot(npc.crow2); await fade(false); await talk(T.tomaru); S.met.push('open'); G.gain(60); await back(9.4, 28.4, -.55, T.agaru);
+    await fade(true); at('crow2', IDO.x, IDO.z, -2.6); stand(9.6, 27.4, .1); at('saza2', 8.2, 28.6, 1.6); two(P, npc.crow2); two(npc.saza2, npc.crow2); two(npc.crow2, P); wide = () => cam([14.4, H(14, 31) + 2.6, 31 + far(1.4)], [G.tall ? 13 : 12, 2, 26]); shot(npc.crow2); await fade(false); await talk(T.tomaru); S.met.push('open'); G.gain(60); await back(9.4, 28.4, -.55, T.agaru);
   }
   // ---- 蔵の戸口 ----
   const tataku = () => G.act(async () => {
