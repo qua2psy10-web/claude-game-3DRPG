@@ -286,7 +286,7 @@ export function map3(G, one) {
       if (s === 'crowd') return ['坂の上へ', 0, -46]; if (s === 'fude') return ['筆の主と向きあう', 0, -48]; if (s === 'te') return ['スズリに、声をかける', null]; return ['かさねの町へ', null];
     },
     pins: () => here() ? [{ ...MK[0], name: '一の印', done: past('m2') }, { x: past('m3') ? TR[st().hon] : 0, z: MK[1].z, name: '二の印', done: past('m3') }, { ...MK[2], name: '三の印', done: past('crowd') }] : one.pins(),
-    notes: () => { const S = G.S.map3, l = one.notes(); if (!S) return l; return [['歩いた線', [['引いた赤い線', `${Math.round(S.len)}m`], ['一の印まで', S.a[0] ? `${S.a[0]}歩` : '？'], ['二の印まで', S.a[1] ? `${S.a[0] + S.a[1]}歩` : '？'], ['川の深さ', S.kan.length ? [...S.kan].sort().map(i => `${BASHO[i]} ${FUKASA[depth(i)]}`).join('。') : '？'], ['三の印まで', S.a[2] ? `${S.a[0] + S.a[1] + S.a[2]}歩` : '？'], ['スズリの手のひら', past('last') ? '三十三' : '？']]], ...l]; },
+    notes: () => { const S = G.S.map3, l = one.notes(); if (!S?.a) return l; return [['歩いた線', [['引いた赤い線', `${Math.round(S.len)}m`], ['一の印まで', S.a[0] ? `${S.a[0]}歩` : '？'], ['二の印まで', S.a[1] ? `${S.a[0] + S.a[1]}歩` : '？'], ['川の深さ', S.kan.length ? [...S.kan].sort().map(i => `${BASHO[i]} ${FUKASA[depth(i)]}`).join('。') : '？'], ['三の印まで', S.a[2] ? `${S.a[0] + S.a[1] + S.a[2]}歩` : '？'], ['スズリの手のひら', past('last') ? '三十三' : '？']]], ...l]; },
   };
   return new Proxy(one, { get: (t, k) => k in over ? over[k] : t[k], set: (t, k, v) => { if (k in over) over[k] = v; else t[k] = v; return true; } });
 }

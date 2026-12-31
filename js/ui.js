@@ -348,7 +348,13 @@ $('snbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSeno();
 
 // ---- 望遠鏡をのぞく: むこうの人を右へ左へ歩かせ、重なったら「そこ！」 ----
 export const nozo = { on: false, dir: 0, ok: null, done: null };
-export function startNozo(who, name, text, ok, me) { $('nz').className = me ? 'me' : ''; $('nzok').textContent = me || 'そこ！'; Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
+export function startNozo(who, name, text, ok, me) { $('nz').className = me === '合った' ? 'furi' : me ? 'me' : ''; $('nzok').textContent = me || 'そこ！'; Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
+// 目盛り盤。下がうしろの点の向き、赤い針がいま見ている向き
+export function drawDial(back, now) {
+  const c = $('nzdial'), g = c.getContext('2d'), R = c.width / 2, r = R - 6, T = Math.PI * 2, b = back ?? now, a = Math.PI / 2 + (b - now), P = (w, q) => [R + Math.cos(w) * q, R + Math.sin(w) * q]; g.clearRect(0, 0, R * 2, R * 2); g.fillStyle = '#fbf6e6'; g.strokeStyle = '#26231d'; g.lineWidth = 5; g.beginPath(); g.arc(R, R, r, 0, T); g.fill(); g.stroke();
+  const deg = ((b - now) % T + T) % T; if (back != null) { g.fillStyle = '#e8321c33'; g.beginPath(); g.moveTo(R, R); g.arc(R, R, r - 14, Math.PI / 2, Math.PI / 2 + deg); g.fill(); } for (let i = 0; i < 36; i++) { const w = i / 36 * T; g.lineWidth = i % 9 ? 2 : 5; g.beginPath(); g.moveTo(...P(w, r)); g.lineTo(...P(w, r - (i % 9 ? 10 : 18))); g.stroke(); }
+  if (back != null) { g.lineWidth = 6; g.strokeStyle = '#1f5c78'; g.beginPath(); g.moveTo(R, R); g.lineTo(...P(Math.PI / 2, r - 22)); g.stroke(); } g.lineWidth = 7; g.strokeStyle = '#e8321c'; g.beginPath(); g.moveTo(R, R); g.lineTo(...P(a, r - 14)); g.stroke(); g.fillStyle = '#26231d'; g.beginPath(); g.arc(R, R, 9, 0, T); g.fill(); $('nzdeg').textContent = back == null ? '' : `${Math.round(deg / T * 360) % 360}度`;
+}
 export const sayNozo = t => { if ($('nzsay').textContent !== t) $('nzsay').textContent = t; };
 export function dirNozo(v) { if (!nozo.on) return; nozo.dir = v; document.querySelectorAll('#nzbtns button[data-v]').forEach(q => q.classList.toggle('on', +q.dataset.v === v)); }
 export function endNozo() { if (!nozo.on) return; dirNozo(0); nozo.on = false; $('nz').hidden = true; nozo.done(); }
