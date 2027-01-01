@@ -16,7 +16,7 @@ import { sea3 } from './sea3.js';
 import { white1 } from './white1.js'; import { white2 } from './white2.js'; import { white3 } from './white3.js';
 import { map1 } from './map1.js'; import { map2 } from './map2.js'; import { map3 } from './map3.js'; import './shiome.js'; import { zero1 } from './zero1.js'; import './kawasuji.js'; import { zero2 } from './zero2.js'; import './machinoshita.js'; import { zero3 } from './zero3.js'; import { zero4 } from './zero4.js'; import './mukou.js'; import { tunnel1 } from './tunnel1.js'; import './yokoana.js'; import { tunnel2 } from './tunnel2.js';
 import { tunnel3 } from './tunnel3.js'; import { kura1 } from './kura1.js';
-import { kura2 } from './kura2.js'; import { kura3 } from './kura3.js'; import { drawBigMap, legend, writeNotes } from './yacho.js';
+import { kura2 } from './kura2.js'; import { kura3 } from './kura3.js'; import { drawBigMap, legend, writeNotes } from './yacho.js'; import { TEKI, NAREMAX, teki } from './tegokoro.js';
 import { makeStaff, makeWrapped } from './models8.js'; import { makeOldPole } from './models14.js';
 import { PORT } from './port.js';
 import { makeLantern } from './models4.js';
@@ -30,7 +30,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, wrap =
 const HALF = W.HALF, BZ = -10;
 
 // ---- 進行の記録 ----
-const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, sato2: null, sato3: null, map1: null, map2: null, map3: null, zero1: null, zero2: null, zero3: null, zero4: null, tun1: null, tun2: null, tun3: null, kura1: null, kura2: null, kura3: null, deck: false });
+const fresh = () => ({ v: 1, name: 'ハル', stage: 0, pts: {}, lv: 1, exp: 0, hp: 40, wood: 0, stone: 0, vine: 0, food: 0, took: [], bridge: null, ending: null, time: 0, dist: 0, x: 0, z: 38, tips: {}, area: 'valley', marks: {}, tags: [], share: null, pulled: [], brands: [], tugs: 0, slips: 0, promise: null, side: null, sea: null, sea2: null, sea3: null, sato: null, sato2: null, sato3: null, map1: null, map2: null, map3: null, zero1: null, zero2: null, zero3: null, zero4: null, tun1: null, tun2: null, tun3: null, kura1: null, kura2: null, kura3: null, deck: false, teki: 'futsu', make: {} });
 let S = fresh(), mode = 'title', slot = KEY;   // slot: 記録の置き場所。第二部だけを遊ぶ人は KEY2
 const LV = [0, 25, 70, 130, 210, 310, 430, 570, 740, 940, 1180, 1450, 1760, 2110, 2490, 2900, 3350, 3840, 4370, 4940, 5550, 6200, 6900, 7650, 8450, 9e9];
 const maxHp = () => 40 + (S.lv - 1) * 8 + (S.bridge === 'arch' ? 16 : 0) + (S.share === 'ike' ? 20 : 0) + (S.sea?.joint === 'ita' ? 20 : 0) + (S.sea2?.tell === 'narabe' ? 20 : 0) + (S.sea3?.zero === 'shima' ? 20 : 0) + (S.sato?.watch === 'naru' ? 20 : 0) + (S.sato2?.show === 'tsugumi' ? 20 : 0) + (S.sato3?.map === 'shiro' ? 20 : 0) + (S.map1?.sign === 'nawa' ? 20 : 0) + (S.map2?.keep === 'tobi' ? 20 : 0) + (S.map3?.maps === 'naosu' ? 20 : 0) + (S.zero2?.line === 'soe' ? 20 : 0) + (S.zero3?.town === 'tsumu' ? 20 : 0) + (S.zero3?.town === 'kaesu' ? 10 : 0) + (S.zero4?.word === 'mina' ? 20 : S.zero4?.word === 'hi' ? 10 : 0) + (S.tun1?.fumi === 'mayoi' ? 20 : 0) + (S.tun2?.mizu === 'toi' ? 20 : S.tun2?.mizu === 'wake' ? 10 : 0) + (S.tun3?.toru === 'tome' ? 20 : S.tun3?.toru === 'futari' ? 10 : 0) + (S.kura1?.ten === 'ishi' ? 20 : 0) + (S.kura2?.naosu === 'kasane' ? 20 : 0) + (S.kura3?.zure === 'kura' ? 20 : S.kura3?.zure === 'hakaru' ? 10 : 0) + (S.kura3?.watasu === 'nocho' ? 20 : 0);
@@ -145,7 +145,7 @@ function showRing(f, x, z, r) { ring.owner = f; ring.visible = true; ring.positi
 function showLane(f, w, l) { lane.owner = f; lane.visible = true; lane.position.set(f.x, teleY(f.x, f.z) + .16, f.z); lane.rotation.y = f.yaw; lane.scale.set(w, 1, l); }
 const facing = (f, dt, rate = 6) => { const a = Math.atan2(P.x - f.x, P.z - f.z); f.yaw += wrap(a - f.yaw) * Math.min(1, dt * rate); };
 function hurtHero(d, fx_, fz) {
-  if (P.inv > 0 || mode !== 'play') return; P.inv = .9; if (P.chan) { toast(P.chan.stop || '測るのを中断された'); P.chan = null; } S.hp = Math.max(0, S.hp - d); sfx('hurt'); shake = .3; num(P.x, P.y + 1.8, P.z, d, 'h');
+  if (P.inv > 0 || mode !== 'play') return; const q = teki(S, boss?.kind); if (q) d = Math.max(1, Math.round(d * q.hurt)); P.inv = q?.inv ?? .9; if (P.chan) { toast(P.chan.stop || '測るのを中断された'); P.chan = null; } S.hp = Math.max(0, S.hp - d); sfx('hurt'); shake = .3; num(P.x, P.y + 1.8, P.z, d, 'h');
   const l = hyp(P.x - fx_, P.z - fz) || 1; P.kx = (P.x - fx_) / l * 9; P.kz = (P.z - fz) / l * 9; burst(P.x, P.y + 1, P.z, '#d5301f', 6); if (S.hp <= 0) fallDown();
 }
 function foeStep(f, dt) {
@@ -215,7 +215,7 @@ function connect() {
     const dx = f.x - P.x, dz = f.z - P.z, d = hyp(dx, dz); if (d > 2.5 + f.r || (d > 1 && Math.abs(wrap(Math.atan2(dx, dz) - P.yaw)) > 1.15)) continue;
     if (f.st === 'dead') continue; const q = f.onHit?.(); if (q) { any = q === 1 ? any || 1 : 2; continue; }   // 散らばった声を打った。1 は、紙の正面を打った
     if ((f.kind === 'mina' || f.armored) && f.st !== 'open') { any = any || 1; num(f.x, f.y + 2.6, f.z, f.armored || '手応えなし', 'i'); continue; }
-    const weak = f.st === 'tired' || f.st === 'open', dmg = Math.round(atk() * (P.combo === 2 ? 1.6 : 1) * (weak ? 1.8 : f === boss ? .6 : 1) * (.92 + Math.random() * .16));
+    const weak = f.st === 'tired' || f.st === 'open', dmg = Math.round(atk() * (P.combo === 2 ? 1.6 : 1) * (weak ? 1.8 : f === boss ? .6 : 1) * (.92 + Math.random() * .16) * (teki(S, boss?.kind)?.power ?? 1));
     f.hp -= dmg; f.hitT = .12; any = weak ? 2 : any || 1; num(f.x, f.y + 1.6, f.z, dmg, weak ? 'c' : ''); burst(f.x, f.y + .9, f.z, weak ? '#ffd45e' : '#fffdf2', weak ? 12 : 6);
     if (f !== boss) { f.kx = dx / (d || 1) * 7; f.kz = dz / (d || 1) * 7; if (f.st === 'chase' || f.st === 'idle' || (f.kind !== 'k' && P.combo === 2 && f.st === 'wind')) { f.st = 'stun'; f.t = .3; } if (f.hp <= 0) defeat(f); }
     else if (f.hp <= 0) { f.hp = 0; if (f.kind === 'mina') two.winBoss(); else if (f.kind === 'yosu') three.winBoss(); else if (SEAB.includes(f.kind)) five.winBoss(); else if (SATOB.includes(f.kind)) six.winBoss(); else if (MAPB.includes(f.kind)) seven.winBoss(); else if (ZEROB.includes(f.kind)) eight.winBoss(); else winBoss(); break; }
@@ -225,8 +225,8 @@ function connect() {
 function defeat(f) { settle(f); if (!f.minion || f.kind === 'm') gain(f.exp); if (!f.minion && Math.random() < .55 && S.stage < 4) drop(f); }
 function drop(f) { const k = ['wood', 'stone', 'vine'][Math.floor(Math.random() * 3)]; S[k]++; num(f.x, f.y + 1.1, f.z, `${ITEM[k]} +1`, 'i'); }
 function gain(e) { S.exp += e; while (S.exp >= LV[S.lv]) { S.lv++; S.hp = maxHp(); sfx('level'); toast(`レベル${S.lv}になった。体力と攻撃が上がった`); burst(P.x, P.y + 1, P.z, '#e0bd62', 20, 3, 6); } }
-function dodge() { if (four.on()) return; if (mode !== 'play' || P.dcd > 0) return; P.dodge = .34; P.dcd = .62; P.inv = Math.max(P.inv, .38); P.swing = 0; sfx('dodge'); const v = stickDir(); P.dyaw = v ? Math.atan2(v[0], v[1]) : P.yaw; P.yaw = P.dyaw; burst(P.x, P.y + .1, P.z, '#e2d6b8', 5, 2, 1); }
-function eat() { if (four.on()) return; if (mode !== 'play') return; if (!S.food) return toast('むすびがない'); if (S.hp >= maxHp()) return toast('おなかは空いていない'); S.food--; const h = Math.min(30, maxHp() - S.hp); S.hp += h; sfx('eat'); num(P.x, P.y + 1.8, P.z, `+${h}`, 'i'); }
+function dodge() { if (four.on()) return; if (mode !== 'play' || P.dcd > 0) return; P.dodge = .34; P.dcd = .62; P.inv = Math.max(P.inv, teki(S, boss?.kind)?.dodge ?? .38); P.swing = 0; sfx('dodge'); const v = stickDir(); P.dyaw = v ? Math.atan2(v[0], v[1]) : P.yaw; P.yaw = P.dyaw; burst(P.x, P.y + .1, P.z, '#e2d6b8', 5, 2, 1); }
+function eat() { if (four.on()) return; if (mode !== 'play') return; if (!S.food) return toast('むすびがない'); if (S.hp >= maxHp()) return toast('おなかは空いていない'); S.food--; const h = Math.min(Math.max(30, Math.round(maxHp() * .35)), maxHp() - S.hp); S.hp += h; sfx('eat'); num(P.x, P.y + 1.8, P.z, `+${h}`, 'i'); }
 
 // ---- 入力 ----
 const keys = {}, stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, moved: 0 }, view = { yaw: 0, pitch: .36, dist: 7.6 };
@@ -341,18 +341,24 @@ function meetCrow() {
     boss = { kind: 'crow', name: 'クロウ', ax: W.ARENA.x, az: W.ARENA.z, R: 12.4, x: c.x, z: c.z, y: 0, yaw: 0, st: 'stalk', t: 1.2, max: 400, hp: 400, r: .6, hitT: 0 }; bossBar(true); audio.battle = true; S.food = Math.max(S.food, 3); S.hp = maxHp(); await banner('断ち手 クロウ', '刃を振り抜いた直後が打ちどき', 1700);
   });
 }
-const bossBar = on => { $('boss').hidden = !on; if (on) $('bname').textContent = boss.name; };
-function endBoss() { const kind = boss.kind; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); if (SEAB.includes(kind)) return five.endBoss(); if (SATOB.includes(kind)) return six.endBoss(); if (MAPB.includes(kind)) return seven.endBoss(); if (ZEROB.includes(kind)) return eight.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
+const bossBar = on => { $('boss').hidden = !on; if (on) { $('bname').textContent = boss.name; if (S.teki !== 'tegowai') S.food = Math.max(S.food, maxFood()); } };
+function endBoss() { const kind = boss.kind; if (boss.hp <= 0) delete S.make[kind]; clearTele(boss); boss = null; bossBar(false); audio.battle = false; for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } if (kind === 'mina') return two.endBoss(); if (kind === 'yosu') return three.endBoss(); if (SEAB.includes(kind)) return five.endBoss(); if (SATOB.includes(kind)) return six.endBoss(); if (MAPB.includes(kind)) return seven.endBoss(); if (ZEROB.includes(kind)) return eight.endBoss(); const h = npc.crow.h; h.armBusy = false; h.body.rotation.x = h.head.rotation.x = 0; h.group.scale.setScalar(1.16); }
 function winBoss() {
   endBoss(); S.stage = 5; stopT = .25; sfx('crit');
   return act(async () => { await wait(ui.fast ? 1 : 500); lookAtNpc(npc.crow); await say(T.crow2); await fade(true); placePeople(); W.setSurvey(6, 0, -46, 21, -1, true); W.drawMap(); await fade(false); gain(80); toast('里のソウに会いに行こう'); });
 }
 function fallDown() {
-  if (mode !== 'play') return; const wasBoss = !!boss, up = W.area !== 'valley', inTown = W.area === 'town'; if (boss) endBoss(); two.clearFx(); three.clearFx(); five.clearFx(); six.clearFx(); seven.clearFx(); eight.clearFx();
+  if (mode !== 'play') return; const wasBoss = !!boss, nushi = boss?.kind, how = ui.how, up = W.area !== 'valley', inTown = W.area === 'town'; if (boss) endBoss(); two.clearFx(); three.clearFx(); five.clearFx(); six.clearFx(); seven.clearFx(); eight.clearFx();
   return act(async () => {
     await fade(true); S.hp = maxHp(); S.food = Math.max(S.food, S.stage >= 1 ? 2 : 0); if (up) { [P.x, P.z] = ext() ? ext().respawn(wasBoss) : inTown ? wasBoss ? [22, -10] : [6, 21] : wasBoss ? [12, -33] : [19, 21]; if (two.ally.on) { npc.crow.x = P.x + 1.5; npc.crow.z = P.z + 1; } } else if (wasBoss) { npc.crow.x = 0; npc.crow.z = -38; P.x = 0; P.z = -24; P.yaw = Math.PI; view.yaw = 0; } else { P.x = W.FIRE.x + 2; P.z = W.FIRE.z + 1.5; }
-    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); P.y = W.height(P.x, P.z); if (inTown || ext()) { for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } placeAll(); } cut = null; await fade(false); await say(ext()?.down?.() || (up ? T.down.slice(0, 1) : T.down));
+    foes.forEach(f => { if (f.st !== 'dead') { f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.hp = f.max; } }); P.y = W.height(P.x, P.z); if (inTown || ext()) { for (let i = foes.length - 1; i >= 0; i--) if (foes[i].minion) { scene.remove(foes[i].m.group); foes.splice(i, 1); } placeAll(); } cut = null; await fade(false); await say(ext()?.down?.() || (up ? T.down.slice(0, 1) : T.down)); if (nushi) await again(nushi, how);
   });
+}
+// 主に負けたあと。倒し方をもう一度見せて、強さを選びなおせる
+async function again(kind, how) {
+  const n = S.make[kind] = (S.make[kind] || 0) + 1, eased = S.teki !== 'tegowai' && n <= NAREMAX;
+  if (S.teki !== 'yasashi') { const k = await ask([['mama', 'このまま、もう一度', eased ? '動きに慣れて、すこし楽になる' : ''], ['yasashi', '主を「やさしい」にする', TEKI.yasashi.note + '。野帳で、いつでも戻せる']], how ? `倒し方：${how}` : 'もう一度、いどむ'); if (k === 'yasashi') S.teki = 'yasashi'; }
+  else if (how) toast('倒し方：' + how); save();
 }
 async function decide() {
   await say(T.sou); const e = await ask(T.choice, '橋をどうする'); S.ending = e; S.stage = 6; await say(T.after[e]); await fade(true);
@@ -469,7 +475,7 @@ function openBook() {
   if (S.stage >= 15) add(S.stage < 18, ['千杭の境', [...three.count(), ['橋の刻印', `${S.brands.length}/5本`]]]); if (S.stage >= 9) add(S.stage < 15, ['堰からの高低差', Object.keys(NAMES2).map(k => [NAMES2[k], S.marks[k] != null ? `${two.diff(k) > 0 ? '+' : '−'}${Math.abs(two.diff(k)).toFixed(3)}m` : 'まだ']), '＋は堰より高い所、−は低い所']);
   if (S.stage >= 1) add(S.stage < 9, [S.stage >= 6 ? '第一章で測った点' : '測る点', ten, zure]); old.push(['歩いた距離', [['はじめから', `${(S.dist / 1000).toFixed(2)}km`]]]);
   writeNotes($('notes'), { goal: g[0], metre: d, how: S.stage === 3 && g[0].startsWith('橋') ? '材料はそろった。たもとへ行くと「橋を架ける」が出る' : S.stage < 18 && HOW[S.stage] || (d == null ? '' : `赤い旗の所まで行ってみよう。ボタンが出たら${touchy() ? '押す' : '押す(Eキーでもいい)'}`), now, old, needs: S.stage === 3 ? Object.values(BRIDGES).map(b => ({ name: b.name, rows: Object.entries(b.need).map(([k, n]) => [ITEM[k], S[k], n]) })) : [],
-    bag: [['むすび(食べると体力がもどる)', `${S.food}/${maxFood()}`], ...(S.stage >= 1 && S.stage < 3 ? Object.keys(ITEM).map(k => [ITEM[k], S[k]]) : [])], keys: touchy() ? [[['画面の左'], 'なぞって歩く'], [['画面の右'], 'なぞって見まわす'], [['打'], '打つ'], [['避'], 'かわす'], [['食'], 'むすびを食べる']] : [[['W', 'A', 'S', 'D'], '歩く'], [['ドラッグ'], '見まわす'], [['J'], '打つ'], [['Space'], 'かわす'], [['E'], '話す、測る'], [['R'], 'むすびを食べる'], [['M'], '野帳をひらく、とじる']], muted: () => audio.muted, onMute: () => setMute(!audio.muted) }); save();
+    bag: [['むすび(食べると体力がもどる)', `${S.food}/${maxFood()}`], ...(S.stage >= 1 && S.stage < 3 ? Object.keys(ITEM).map(k => [ITEM[k], S[k]]) : [])], keys: touchy() ? [[['画面の左'], 'なぞって歩く'], [['画面の右'], 'なぞって見まわす'], [['打'], '打つ'], [['避'], 'かわす'], [['食'], 'むすびを食べる']] : [[['W', 'A', 'S', 'D'], '歩く'], [['ドラッグ'], '見まわす'], [['J'], '打つ'], [['Space'], 'かわす'], [['E'], '話す、測る'], [['R'], 'むすびを食べる'], [['M'], '野帳をひらく、とじる']], teki: TEKI, tekiNow: () => S.teki, onTeki: k => { S.teki = k; save(); }, muted: () => audio.muted, onMute: () => setMute(!audio.muted) }); save();
 }
 function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').onclick = closeBook;
 
@@ -477,11 +483,12 @@ function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').on
 const DUSK = ['#ffb071', '#ffe0c4'].map(c => new THREE.Color(c)), camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function update(dt) {
   const live = mode === 'play'; if (stopT > 0) { stopT -= dt; dt *= .08; }
+  const own = dt; if (live && boss) dt *= teki(S, boss.kind).pace;   // 主との戦いでは、主人公のほかが、すこしゆっくり動く
   world.update(dt, W.area === 'sato' ? .35 : LAND5.includes(W.area) ? 1 : W.area === 'toge' ? (S.map1?.step === 'done' ? 1 : .55) : LAND4.includes(W.area) ? 1 : coast() ? (calmed() ? 1 : .75) : W.area === 'town' ? (calmed() ? 1 : .6) : W.area === 'upper' ? (S.stage < 11 ? .45 : 1) : S.stage < 2 ? .25 : S.stage < 5 ? .7 : 1, P, W.area === 'town' && !calmed() ? 1 : 0); two.update(dt); three.update(dt); four.update(dt); five.update(dt); six.update(dt); seven.update(dt); eight.update(dt); { const n = W.dark.night ? W.dark.dawn ? 2 : 1 : 0; hemi.intensity = [1.75, W.dark.moon ? 1.5 : W.dark.far ? .75 : .42, 1.95][n]; hemi.color.set(['#fff8ea', '#7f9cc8', '#dfe3ea'][n]); hemi.groundColor.set(['#b9ab8c', '#1b2434', '#8a8478'][n]); sun.intensity = [2.5, W.dark.moon ? 1.7 : W.dark.far ? .6 : .3, 1.2][n]; sun.color.set(['#fff0d2', W.dark.moon ? '#c3d3ee' : '#8fb0e0', '#ffd9b8'][n]); if (W.dark.dusk) { const q = W.dark.dusk; sun.color.lerp(DUSK[0], q); hemi.color.lerp(DUSK[1], q); hemi.intensity -= .15 * q; } }
   if (W.area === 'valley') { const w = W.place().water, y = -W.DEPTH + (S.stage >= 6 && S.stage < 11 ? .7 : 2.2); w.position.y += (y - w.position.y) * Math.min(1, dt); }
   if (W.growSurvey(dt)) { mapT -= dt; if (mapT <= 0) { mapT = .35; W.drawMap(); mapT0 = true; } } else if (mapT0) { mapT0 = false; W.drawMap(); }
   // 主人公
-  P.inv = Math.max(0, P.inv - dt); P.dcd = Math.max(0, P.dcd - dt); P.comboT = Math.max(0, P.comboT - dt); let nx = P.x, nz = P.z, v = 0;
+  const slow = dt; dt = own; P.inv = Math.max(0, P.inv - dt); P.dcd = Math.max(0, P.dcd - dt); P.comboT = Math.max(0, P.comboT - dt); let nx = P.x, nz = P.z, v = 0;
   if (live) {
     if (!four.on()) S.time += dt; const s = stickDir();
     if (P.dodge > 0) { P.dodge -= dt; nx += Math.sin(P.dyaw) * 12.5 * dt; nz += Math.cos(P.dyaw) * 12.5 * dt; }
@@ -504,9 +511,9 @@ function update(dt) {
   } else { hero.armBusy = !!hero.lamp; if (hero.lamp) { hero.armR.rotation.x = -1.15; hero.armR.rotation.z = .1; } hero.body.rotation.y = 0; }
   arc.material.opacity = Math.max(0, arc.material.opacity - dt * 5); arc.visible = arc.material.opacity > 0; hero.walk(dt, v); hero.group.visible = !(P.inv > 0 && P.dodge <= 0 && live && Math.floor(P.inv * 16) % 2) && !hero.gone && !hero.yoke;
   // 人々
-  for (const k in npc) { const n = npc[k]; n.h.group.visible = !n.hide; if (n.hide || (boss?.kind === 'crow' && k === 'crow')) continue; if (k === 'crow' && two.ally.on) { two.stepAlly(dt); continue; } if (n.ally && five.ally.on) { five.stepAlly(dt); continue; } if (k === 'tsugumi' && six.ally.on) { six.stepAlly(dt); continue; } if (k === 'lira' && seven.ally.on) { seven.stepAlly(dt); continue; } if (k === eight.mate && eight.ally.on && mode !== 'talk') { eight.stepAlly(dt); continue; } const d = hyp(P.x - n.x, P.z - n.z), want = d < 5 && !n.muku ? Math.atan2(P.x - n.x, P.z - n.z) : n.base; n.vy = (n.vy ?? n.yaw) + wrap(want - (n.vy ?? n.yaw)) * Math.min(1, dt * 4); n.h.group.position.set(n.x, floorY(n.x, n.z, n), n.z); n.h.group.rotation.y = n.vy; n.h.walk(dt, n.v || 0); if (k === 'lira') n.h.armR.rotation.z = .3 + Math.sin(W.uniforms.uTime.value * 6) * .14; if (k === 'crow') { n.h.armBusy = false; n.h.armR.rotation.x = -.5; } }
+  dt = slow; for (const k in npc) { const n = npc[k]; n.h.group.visible = !n.hide; if (n.hide || (boss?.kind === 'crow' && k === 'crow')) continue; if (k === 'crow' && two.ally.on) { two.stepAlly(dt); continue; } if (n.ally && five.ally.on) { five.stepAlly(dt); continue; } if (k === 'tsugumi' && six.ally.on) { six.stepAlly(dt); continue; } if (k === 'lira' && seven.ally.on) { seven.stepAlly(dt); continue; } if (k === eight.mate && eight.ally.on && mode !== 'talk') { eight.stepAlly(dt); continue; } const d = hyp(P.x - n.x, P.z - n.z), want = d < 5 && !n.muku ? Math.atan2(P.x - n.x, P.z - n.z) : n.base; n.vy = (n.vy ?? n.yaw) + wrap(want - (n.vy ?? n.yaw)) * Math.min(1, dt * 4); n.h.group.position.set(n.x, floorY(n.x, n.z, n), n.z); n.h.group.rotation.y = n.vy; n.h.walk(dt, n.v || 0); if (k === 'lira') n.h.armR.rotation.z = .3 + Math.sin(W.uniforms.uTime.value * 6) * .14; if (k === 'crow') { n.h.armBusy = false; n.h.armR.rotation.x = -.5; } }
   for (const f of [...foes]) foeStep(f, dt); if (boss) bossStep(boss, dt); if (!foes.some(f => f.st === 'wind') && !boss) { ring.visible = lane.visible = false; }
-  audio.battle = !!boss || (live && foes.some(f => ['chase', 'wind', 'rush', 'tired', 'stun'].includes(f.st)));
+  dt = own; audio.battle = !!boss || (live && foes.some(f => ['chase', 'wind', 'rush', 'tired', 'stun'].includes(f.st)));
   if (W.area === 'valley') for (const i of items) if (!i.gone) { const d = hyp(i.x - P.x, i.z - P.z); i.g.visible = d < 70 && S.stage >= 1; if (d < 45) i.g.position.y = W.groundY(i.x, i.z) + .06 + Math.abs(Math.sin(W.uniforms.uTime.value * 2 + i.x)) * .12; }
   for (const k in markers) { const p = W.POINTS[k]; markers[k].visible = S.stage >= 1; markers[k].position.y = W.groundY(p.x, p.z); markers[k].beam.material.opacity = .26 + Math.sin(W.uniforms.uTime.value * 2.5) * .1; }
   bridge?.tick?.(dt); if (mode === 'survey') { tickLevel(dt); tickRod(dt); tickTug(dt); tickMark(dt); tickGauge(dt); tickMargin(dt); tickShio(dt); tickKage(dt); tickYomu(dt); tickSoko(dt); tickSage(dt); tickSeno(dt); tickOke(dt); tickOto(dt); }
@@ -526,7 +533,7 @@ function update(dt) {
 // ---- 第二章と第三章に渡す道具 ----
 const kit = {
   P, npc, foes, scene, pole, view, get hero() { return hero; }, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, get boss() { return boss; }, set boss(v) { boss = v; },
-  act, setCut, lookAtNpc, gain, floorY, moveTo, burst, num, hurtHero, addFoe, settle, defeat, endBoss, bossBar, maxHp, maxFood, travel, finish,
+  act, setCut, lookAtNpc, gain, floorY, moveTo, burst, num, hurtHero, addFoe, settle, defeat, endBoss, bossBar, maxHp, maxFood, travel, finish, hiro: () => teki(S, boss?.kind)?.hiro ?? 1,
   survey: (i, x, z, r) => W.setSurvey(i, x, z, r, 0), holdPole: () => { hero.armR.add(pole); holdPole(true); }, shake: v => { shake = Math.max(shake, v); }, enterArea, placeAll, record, talkTo, showRing, showLane, clearTele: f => f ? clearTele(f) : (ring.visible = lane.visible = false), get tall() { return cam.aspect < 1; }, get ally() { return two.ally; },
 };
 // 里では、ポルを布で巻いて背負い、案内の杖を持つ

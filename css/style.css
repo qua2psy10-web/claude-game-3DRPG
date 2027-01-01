@@ -69,7 +69,7 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #talk.narr{background:var(--ink);color:#f6f3e8;justify-content:center;text-align:center}
 .nx{position:absolute;right:14px;bottom:10px;color:var(--red);opacity:0}.ready .nx{opacity:1;animation:bob .8s infinite alternate}@keyframes bob{to{transform:translateY(4px)}}
 #ask{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:10px;width:min(440px,calc(100% - 32px));z-index:3}
-#ask .q{font:400 26px var(--disp);text-align:center;text-shadow:0 0 6px #fff,0 0 6px #fff;background:rgba(246,243,232,.8);border-radius:4px;padding:6px 12px}
+#ask .q{font:400 26px var(--disp);text-align:center;text-wrap:balance;text-shadow:0 0 6px #fff,0 0 6px #fff;background:rgba(246,243,232,.8);border-radius:4px;padding:6px 12px}
 #ask button{background:var(--paper);box-shadow:0 0 0 2px var(--ink);border-radius:4px;padding:12px 16px;min-height:56px;font-size:18px}
 #ask button:hover{background:#fff}#ask small{display:block;font:600 15px/1.4 var(--hand);color:#575043}
 
@@ -119,6 +119,7 @@ h1::after{content:"";position:absolute;right:calc(100% + .3em);top:.1em;height:5
 #notes .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;align-items:center;font-size:16px}#notes kbd{display:inline-block;min-width:28px;text-align:center;font:700 14px/24px var(--ui);padding:0 7px;margin-right:4px;background:#fffef8;border:1.5px solid var(--ink);border-bottom-width:3px;border-radius:4px}
 #notes details{margin-top:16px}#notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:700;background:#fffef8;box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:3px;touch-action:manipulation}#notes summary::before{content:"＋";margin-right:8px;color:var(--red)}#notes details[open] summary::before{content:"−"}
 #notes button{background:var(--green);color:#fff;border-radius:4px;padding:0 14px;margin:14px 8px 0 0}
+#notes .teki{display:flex;gap:8px;margin:6px 0}#notes .teki button{flex:1;margin:0;padding:0 4px;background:#fffef8;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}#notes .teki button[aria-pressed=true]{background:var(--green);color:#fff}
 @media(max-width:680px){.spread,#book .spread{grid-template-columns:minmax(0,1fr)}#book .spread{gap:0}#mapside{position:static;margin-top:14px}#notes{display:contents;font:600 17px/1.6 var(--ui)}#notes .tsugi{order:-1}#notes button{justify-self:start}#face{width:76px;height:76px}#line{font-size:17px}#boss{top:150px;width:60vw}}
 @media(max-height:480px){#btns{transform:scale(.86);transform-origin:100% 100%}#act{bottom:20%}#talk{min-height:104px;bottom:8px}#face{width:84px;height:84px}#toast{top:16px}h1{top:4vh}.inst{bottom:8px;padding:10px}.inst p{margin:4px}}
 

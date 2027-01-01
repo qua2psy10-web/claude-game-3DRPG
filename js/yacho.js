@@ -39,12 +39,13 @@ export function legend(box, o) {
 }
 
 const dl = rows => { const d = el('dl'); for (const [a, b, c] of rows) { d.append(el('dt', c, a), el('dd', c, b)); } return d; };
-// o: { goal文, metre, how, bag[[名,数]], needs[{name,rows:[[名,ある,いる]]}], now[[見出し,行,ひとこと]], old[[見出し,行]], keys[[キー[],すること]], muted, onMute }
+// o: { goal文, metre, how, bag[[名,数]], needs[{name,rows:[[名,ある,いる]]}], now[[見出し,行,ひとこと]], old[[見出し,行]], keys[[キー[],すること]], teki(主の強さの表), tekiNow, onTeki, muted, onMute }
 export function writeNotes(n, o) {
   n.replaceChildren(); const h = (t, to = n) => to.append(el('h3', '', t)), q = el('section', 'tsugi'); h('つぎにすること', q); q.append(el('p', 'mokuteki', o.goal)); if (o.metre != null) q.append(el('p', 'kyori', o.metre > 4 ? `ここから ${o.metre}m。地図の赤い旗の所` : 'もう、すぐそば')); if (o.how) q.append(el('p', 'how', o.how)); n.append(q);
   if (o.needs.length) { h('橋の材料'); n.append(el('p', 'hito', 'どれかひとつの橋の分が、そろえばいい')); const t = el('div', 'needs'); for (const b of o.needs) { const ok = b.rows.every(([, a, c]) => a >= c), e = el('div', ok ? 'ok' : ''); e.append(el('b', '', b.name)); for (const [m, a, c] of b.rows) e.append(el('span', a >= c ? 'ok' : '', `${m} ${a}/${c}`)); e.append(el('i', '', ok ? 'そろった' : 'まだ')); t.append(e); } n.append(t); }
   h('持ちもの'); n.append(dl(o.bag)); for (const [t, r, w] of o.now) { h(t); if (w) n.append(el('p', 'hito', w)); n.append(dl(r)); }
   if (o.old.length) { const d = el('details'); d.append(el('summary', '', 'これまでの記録')); for (const [t, r, w] of o.old) { h(t, d); if (w) d.append(el('p', 'hito', w)); d.append(dl(r)); } n.append(d); }
+  h('主の強さ'); { const b = el('div', 'teki'), p = el('p', 'hito'), e = {}, lab = () => { for (const k in e) e[k].setAttribute('aria-pressed', k === o.tekiNow()); p.textContent = `${o.teki[o.tekiNow()].name}：${o.teki[o.tekiNow()].note}`; }; for (const k in o.teki) { e[k] = el('button', '', o.teki[k].name); e[k].onclick = () => { o.onTeki(k); lab(); }; b.append(e[k]); } lab(); n.append(b, p); }
   h('操作'); const k = el('div', 'keys'); for (const [ks, t] of o.keys) { const a = el('span'); for (const c of ks) a.append(el('kbd', '', c)); k.append(a, el('span', '', t)); } n.append(k);
   const s = el('button'), lab = () => { s.textContent = o.muted() ? '音を出す' : '音を消す'; }; lab(); s.onclick = () => { o.onMute(); lab(); }; n.append(s);
 }
