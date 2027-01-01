@@ -37,7 +37,7 @@ export function ask(options, title) {
 }
 let toastT;
 export function toast(text) { const t = $('toast'); t.textContent = fill(text); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-export async function banner(title, sub = '', ms = 2400) { $('bt').textContent = title; $('bs').textContent = sub; $('banner').classList.add('on'); await wait(ui.fast ? 1 : ms); $('banner').classList.remove('on'); }
+export async function banner(title, sub = '', ms = 2400) { if (!$('boss').hidden) ui.how = sub; $('bt').textContent = title; $('bs').textContent = sub; $('banner').classList.add('on'); await wait(ui.fast ? 1 : ms); $('banner').classList.remove('on'); }
 export async function fade(on) { $('fade').classList.toggle('on', on); await wait(ui.fast ? 1 : 480); }
 
 // ---- 気泡管: 泡が真ん中に来たときに止める。3回測って平均をとる ----

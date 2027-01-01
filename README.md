@@ -22,6 +22,12 @@
 
 `Output files` フォルダのHTMLは1ファイル版で、ダウンロードして開くだけで遊べる。
 
+### 主がむずかしい時
+
+- 野帳の「主の強さ」で、やさしい、ふつう、手ごわいを選べる。はじめは「ふつう」
+- 主に負けると、倒し方がもう一度出る。その場で「やさしい」にもできる
+- 同じ主に負けるたび、三回まで、すこしずつ楽になる(「手ごわい」のほか)
+
 ## 直したいとき
 
 | 変えたいもの | ファイル |
@@ -51,6 +57,7 @@
 | 第七部 第三章の台詞、ずれの扱い(`ZURE`)、見習いに渡すもの(`WATASU`)、測ってくれる人の言葉(`HAKARU`)、棒をゆらすもの(`KAZE`)、結末の文章 | `js/story23.js` |
 | 地形、木や家の配置、測量点の場所 | 谷は `js/world.js`、川上は `js/upper.js`、千杭の町は `js/town.js`、外伝の川沿いの道は `js/night.js`、第二部の海辺は `js/port.js`(潮の高さと速さもここ)、海の底は `js/ebb.js`、第三部の里は `js/sato.js`、第四部の峠は `js/toge.js`、紙すきの町と絵の里は `js/kasane.js`、千人の原は `js/hara.js`、第五部の海の町は `js/shiome.js`、川口から堰までの川すじは `js/kawasuji.js`(秋と春の二つ。後日談の小屋の場所は `SITE`)、町の下と最後の白い所は `js/machinoshita.js`、第六部のひとえ峠は `js/mukou.js`、峠の下の穴と水の道の洞は `js/yokoana.js`(掘り進む長さは `FACES`、灯りの場所は `TOMOSHI`)、穴のまん中は `js/mannaka.js`、第七部の先生の町は `js/kura.js`(測る点の場所は `TEN7`、選ぶとだめな点は `DAME`)、第二章で回る七つの土地の点と道は `js/meguru.js`(`TOCHI`)、第三章の蔵の下と、測ってもらう点は `js/shita.js`(点は `TATSU`、むこうの三脚は `MIRU`、頁は `PEJI`) |
 | 人物、敵、橋の形と色 | `js/models.js`、第二章は `js/models2.js`、第三章は `js/models3.js`、外伝は `js/models4.js`、第二部は `js/models5.js` から `js/models7.js`、第三部は `js/models8.js` から `js/models10.js`、第四部は `js/models11.js` から `js/models13.js`(町の絵地図は `js/zu.js`)、第五部は `js/models14.js` から `js/models16.js`、後日談は `js/models17.js`、第六部は `js/models18.js` から `js/models20.js`、第七部は `js/models21.js` から `js/models23.js` |
+| 主の強さ(やさしい、ふつう、手ごわい)、負けるたびに楽になる分 | `js/tegokoro.js` |
 | 戦いの強さ、物語の進行、操作 | `js/main.js`、第二章は `js/chapter2.js`、第三章は `js/chapter3.js`、外伝は `js/side.js`(水の速さもここ)、第二部は `js/sea1.js` から `js/sea3.js`(潮が戻るまでの時間は `js/sea3.js` の `TIME` と `RUN`)、第三部は `js/white1.js` から `js/white3.js`(主の体力は `BHP`、見通しの竹の場所は `SIGHT`、尾根道の杭の場所は `js/sato.js` の `STAKES`)、第四部は `js/map1.js`(主の体力は `BHP`、横と見なす角度は `SIDE`)、`js/map2.js`(主の体力は `BHP`、ゆらぐまでに打つ数は `need`)、`js/map3.js`(描き替わる場所は `ROWS`、主の体力は `BHP`、赤い線が残る秒数は `LIFE`)、第五部は `js/zero1.js`(主の体力は `BHP`、ずれを何倍に見せるかは `GX`、ずれている所は `js/shiome.js` の `SPOTS`)、`js/zero2.js`(測る区間と読みの数字は `LEGS`、前と後ろの差をどこまで許すかは `OK`、主の体力は `BHP`、ゆらぎの長さは `HT`、五つの石の場所は `js/kawasuji.js` の `STONES`)、`js/zero3.js`(主の体力は `BHP`、氷がとける秒数は `MELT`、望遠鏡をすえる所は `TOOL`、主を落とす床は `js/machinoshita.js` の `WARE`)、後日談は `js/zero4.js`(石をたたく回数は `KNOCK`、やわらかい石は `SOFT`、筏が引っかかる所とたたく回数は `SNAG`、餅まきの秒数は `MOCHI`)、第六部は `js/tunnel1.js`(主の体力は `BHP`、灯りのとどく広さは `REACH`、影が見えている秒数は `OPEN`、灯りがねらわれるまでの秒数は `LT`、敵の場所は `SPAWN`) 、`js/tunnel2.js`(主の体力は `BHP`、かみついて動けない秒数は `OPEN`、むこうの水がもどるまでの秒数は `WAIT`、桶の場所は `OKE`、敵の場所は `SPAWN`)、`js/tunnel3.js`(主の体力は `BHP`、手が柱にのっている秒数は `OPEN`、「こん」の間かくは `HAKU`、柱の場所は `TATE`、まん中のずれの計算は `zurecm`、敵の場所は `SPAWN`)、第七部は `js/kura1.js`(主の体力は `BHP`、影がはがれている秒数は `OPEN`、はがすのに必要な長さは `NUKE`、望遠鏡の合わせるはばは `tol`、敵の場所は `SPAWN`)、`js/kura2.js`(主の体力は `BHP`、点が消えるまでの秒数は `KESU`、敵の場所は `SPAWN`)、`js/kura3.js`(主の体力は `BHP`、ひらいた輪の大きさは `RO`、棒のかたむきをどこまで許すかは `tolOf`、まっすぐにしている秒数は `NEED`、敵の場所は `SPAWN`)。百かぞえる速さは `js/ui.js` の `OKR` |
 | 会話、測量、野帳などの画面 | `js/ui.js`、野帳は `js/yacho.js`、`css/style.css` |
 | 音楽と効果音 | `js/audio.js` |
@@ -93,6 +100,7 @@ node tools/kuraplay2.mjs hajime                  # 第七部 第二章の検査(
 node tools/kuraplay2.mjs nushi - 1 hito kasane   # 第七部 第二章の検査(棒を持つ人、点に残したもの、数字の直し方)
 node tools/kuraplay3.mjs shita                   # 第七部 第三章の検査(ほかに hajime nushi yu hakaru saigo)
 node tools/kuraplay3.mjs saigo - 0 minna pol     # 第七部 第三章の検査(棒を持った人、ずれの扱い、渡すもの)
+node tools/tekicheck.mjs                         # 主の強さの検査(三つの強さ、負けたあと、野帳での切りかえ)
 node tools/yachocheck.mjs                        # 野帳の検査(第一部の各場面、四つの画面の大きさ)
 node tools/build-single.mjs "Output files/日付_白地図の測量士.html"
 ```
