@@ -348,12 +348,17 @@ $('snbtn').addEventListener('pointerdown', e => { e.preventDefault(); hitSeno();
 
 // ---- 望遠鏡をのぞく: むこうの人を右へ左へ歩かせ、重なったら「そこ！」 ----
 export const nozo = { on: false, dir: 0, ok: null, done: null };
-export function startNozo(who, name, text, ok, me) { $('nz').className = me === '合った' ? 'furi' : me ? 'me' : ''; $('nzok').textContent = me || 'そこ！'; Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
+export function startNozo(who, name, text, ok, me) { $('nz').className = me === '合った' || me === '息をとめる' ? 'furi' : me ? 'me' : ''; $('nzok').textContent = me || 'そこ！'; Object.assign(nozo, { on: true, dir: 0, ok }); $('nzwho').textContent = who; $('nzname').textContent = name; sayNozo(text); $('nz').hidden = false; return new Promise(d => nozo.done = d); }
 // 目盛り盤。下がうしろの点の向き、赤い針がいま見ている向き
 export function drawDial(back, now) {
   const c = $('nzdial'), g = c.getContext('2d'), R = c.width / 2, r = R - 6, T = Math.PI * 2, b = back ?? now, a = Math.PI / 2 + (b - now), P = (w, q) => [R + Math.cos(w) * q, R + Math.sin(w) * q]; g.clearRect(0, 0, R * 2, R * 2); g.fillStyle = '#fbf6e6'; g.strokeStyle = '#26231d'; g.lineWidth = 5; g.beginPath(); g.arc(R, R, r, 0, T); g.fill(); g.stroke();
   const deg = ((b - now) % T + T) % T; if (back != null) { g.fillStyle = '#e8321c33'; g.beginPath(); g.moveTo(R, R); g.arc(R, R, r - 14, Math.PI / 2, Math.PI / 2 + deg); g.fill(); } for (let i = 0; i < 36; i++) { const w = i / 36 * T; g.lineWidth = i % 9 ? 2 : 5; g.beginPath(); g.moveTo(...P(w, r)); g.lineTo(...P(w, r - (i % 9 ? 10 : 18))); g.stroke(); }
   if (back != null) { g.lineWidth = 6; g.strokeStyle = '#1f5c78'; g.beginPath(); g.moveTo(R, R); g.lineTo(...P(Math.PI / 2, r - 22)); g.stroke(); } g.lineWidth = 7; g.strokeStyle = '#e8321c'; g.beginPath(); g.moveTo(R, R); g.lineTo(...P(a, r - 14)); g.stroke(); g.fillStyle = '#26231d'; g.beginPath(); g.arc(R, R, 9, 0, T); g.fill(); $('nzdeg').textContent = back == null ? '' : `${Math.round(deg / T * 360) % 360}度`;
+}
+// 丸い水準器。棒がたおれると、泡は反対へ逃げる。まわりの輪は、まっすぐでいられた長さ
+export function drawAwa(x, y, r0, hold, ok) {
+  const c = $('nzdial'), g = c.getContext('2d'), R = c.width / 2, r = R - 20, T = Math.PI * 2, l = Math.min(1, 1 / (Math.hypot(x, y) || 1)); g.clearRect(0, 0, R * 2, R * 2); g.lineWidth = 15; g.strokeStyle = '#d9cfb4'; g.beginPath(); g.arc(R, R, R - 9, 0, T); g.stroke(); g.strokeStyle = '#2f8f5a'; g.beginPath(); g.arc(R, R, R - 9, -T / 4, -T / 4 + T * hold); if (hold > .003) g.stroke();
+  g.fillStyle = '#cfe39a'; g.strokeStyle = '#26231d'; g.lineWidth = 4; g.beginPath(); g.arc(R, R, r, 0, T); g.fill(); g.stroke(); g.strokeStyle = ok ? '#2f8f5a' : '#e8321c'; g.lineWidth = 5; g.beginPath(); g.arc(R, R, (r - 15) * r0 + 15, 0, T); g.stroke(); const q = r - 15; g.fillStyle = '#fdfff2'; g.strokeStyle = '#4d6b2a'; g.lineWidth = 3; g.beginPath(); g.arc(R + x * l * q, R + y * l * q, 14, 0, T); g.fill(); g.stroke(); $('nzdeg').textContent = `${Math.round(hold * 100)}%`;
 }
 export const sayNozo = t => { if ($('nzsay').textContent !== t) $('nzsay').textContent = t; };
 export function dirNozo(v) { if (!nozo.on) return; nozo.dir = v; document.querySelectorAll('#nzbtns button[data-v]').forEach(q => q.classList.toggle('on', +q.dataset.v === v)); }
