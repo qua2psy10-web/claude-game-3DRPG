@@ -16,7 +16,7 @@ import { sea3 } from './sea3.js';
 import { white1 } from './white1.js'; import { white2 } from './white2.js'; import { white3 } from './white3.js';
 import { map1 } from './map1.js'; import { map2 } from './map2.js'; import { map3 } from './map3.js'; import './shiome.js'; import { zero1 } from './zero1.js'; import './kawasuji.js'; import { zero2 } from './zero2.js'; import './machinoshita.js'; import { zero3 } from './zero3.js'; import { zero4 } from './zero4.js'; import './mukou.js'; import { tunnel1 } from './tunnel1.js'; import './yokoana.js'; import { tunnel2 } from './tunnel2.js';
 import { tunnel3 } from './tunnel3.js'; import { kura1 } from './kura1.js';
-import { kura2 } from './kura2.js'; import { kura3 } from './kura3.js';
+import { kura2 } from './kura2.js'; import { kura3 } from './kura3.js'; import { drawBigMap, legend, writeNotes } from './yacho.js';
 import { makeStaff, makeWrapped } from './models8.js'; import { makeOldPole } from './models14.js';
 import { PORT } from './port.js';
 import { makeLantern } from './models4.js';
@@ -253,7 +253,7 @@ V.addEventListener('wheel', e => { view.dist = clamp(view.dist + e.deltaY * .006
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); startAudio(); fn(); });
-press('bHit', strike); press('bDodge', dodge); press('bEat', eat); press('bKae', () => eight.swap?.()); press('act', () => doAct()); $('mini').addEventListener('click', () => openBook());
+press('bHit', strike); press('bDodge', dodge); press('bEat', eat); press('bKae', () => eight.swap?.()); press('act', () => doAct()); $('mini').addEventListener('click', () => openBook()); if (!touchy()) $('minit').textContent = '野帳(M)';
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault(); if (margin.on && (k === 'arrowleft' || k === 'arrowright')) { e.preventDefault(); moveMargin(margin.end + (k === 'arrowleft' ? -.25 : .25)); return; } if (e.repeat) return; keys[k] = true; startAudio();
   const go = k === ' ' || k === 'enter' || k === 'e';
@@ -449,26 +449,27 @@ function hud() {
 function setAct(a) {
   current = a; const b = $('act'); b.hidden = !a; b.classList.toggle('chan', !!P.chan); b.style.backgroundSize = P.chan ? `${P.chan.t * 100}% 100%` : ''; if (a && b.textContent !== a.label) b.textContent = a.label;
 }
+// 第一部の、つぎにすることのやり方
+const HOW = { 0: '人のそばへ行くと「話す」が出る', 1: '点のそばへ行くと「ここを測る」が出る。三つとも測ると、谷に色がもどる', 2: 'トメは、橋の跡のそばにいる', 3: '材料は、近づくだけで拾える。地図の四角い印の所に落ちている', 4: '橋のむこうで、だれかが待っている', 5: '里の人のそばへ行くと「話す」が出る', 9: '印のそばへ行くと「高さを測る」が出る', 15: '打つと抜ける杭が、まわりに立っている' };
+const ITEMC = { wood: '#8a5a2b', stone: '#6f757c', vine: '#3f9a3a' };
+function placeNames(up, inTown) { const l = [], label = (t, x, z) => l.push([t, x, z]); if (W.area === 'port') { label('潮目', -12, 42); label('かもめ島', 8, -62); } else if (W.area === 'ebb') { label('海の底', 28, 40); label('沖の岩', 8, -66); } else if (W.area === 'sato') label('名のない白い所', -34, 8); else if (W.area === 'toge') { label('かさねの町', -6, -66); label('谷', 24, -50); } else if (W.area === 'kasane') label('かさねの町', 0, 30); else if (W.area === 'eno') label(S.map2?.keep ? '名なしの里の跡' : '絵の里', 0, 12); else if (W.area === 'hara') label('大橋の絵', -18, -22); else if (W.area === 'shiome') { label('潮目', -12, 44); label('かもめ島', 8, -64); } else if (W.area === 'soko') label('町の下', 0, 24); else if (W.area === 'shiro') label('千杭', 0, 50); else if (W.area === 'kawasuji' || W.area === 'harukawa') { label('海', 0, 66); label('山', -22, -66); } else if (W.area === 'mukou') { label('谷', 15, 64); label('かさねの町', -15, -62); } else if (W.area === 'yokoana') { label('谷', 14, 60); label('かさねの町', -14, -60); } else if (W.area === 'mannaka') { label('谷の側', 14, 42); label('かさねの側', -14, -42); } else if (W.area === 'kura') { label('先生の蔵', -14, 56); label('谷への道', 14, -74); } else if (eight.chimei?.()) { const [n8, x8, z8] = eight.chimei(); label(n8, x8, z8); } else if (inTown) { label('千杭', TOWN.kaname.x, 12); label('四つ辻', TOWN.arena.x, TOWN.arena.z); } else if (up) { label('堰の村', 27, 22); label('堰', U.weir.x, 14); label('水源', 0, -50); } else label('谷戸村', 0, 33); if (S.stage >= 5 && !up) label('音無の里', 0, -56); return l; }
+function bookMap() {
+  const up = W.area !== 'valley', inTown = W.area === 'town', pins = [...two.pins(), ...three.pins(), ...five.pins(), ...six.pins(), ...seven.pins(), ...eight.pins()], lines = [], atsume = !up && S.stage === 3;
+  if (S.stage >= 1 && !up) { const L = sides(); for (const [i, j, l] of [['a', 'b', L.ab], ['b', 'c', L.bc], ['c', 'a', L.ca]]) if (S.pts[i] != null && S.pts[j] != null) lines.push({ a: W.POINTS[i], b: W.POINTS[j], text: l.toFixed(2) + 'm' }); for (const k in W.POINTS) pins.push({ ...W.POINTS[k], done: S.pts[k] != null }); }
+  const o = { base: W.mapCanvas, baseSize: W.SIZE, blank: W.blank(), hero: { x: P.x, z: P.z, yaw: P.yaw, name: eight.who || S.name }, goal: goal(), pins, lines, items: atsume ? items.filter(i => !i.gone && ITEMC[i.kind]).map(i => ({ x: i.x, z: i.z, color: ITEMC[i.kind] })) : [], names: placeNames(up, inTown).filter(n => !pins.some(p => p.name === n[0])), bridge: bridge && !up ? { z: BZ, half: HALF } : null,
+    doneWord: S.stage < 18 ? inTown ? 'ゆるんだ所' : '測った点' : '終わった所', yetWord: S.stage < 18 ? inTown ? 'まだの所' : 'まだ測っていない点' : 'まだの所', itemWords: atsume ? Object.keys(ITEMC).map(k => [ITEMC[k], ITEM[k]]) : [], white: !up && S.stage < 5 ? 'まだ測っていない土地' : '' };
+  const ji = [o.hero.name, '目的', ...o.pins.flatMap(p => [p.name, p.note || '']), ...o.names.map(n => n[0]), '0123456789.m'].join(''), kaku = () => drawBigMap($('bigmap'), o); kaku(); legend($('maplegend'), o);
+  const f = '700 20px "Zen Kaku Gothic New"'; if (!document.fonts.check(f, ji)) document.fonts.load(f, ji).then(() => { if (!$('book').hidden) kaku(); }).catch(() => {});   // 字の形が届いてから、もう一度かく
+}
 function openBook() {
-  if (mode !== 'play' || boss) return; if (four.on()) return four.menu(); mode = 'panel'; clearMove(); W.drawMap(); const g = $('bigmap').getContext('2d'), N = 800, at = (x, z) => { const s = N / 140; return [N / 2 + x * s, N / 2 + (z + 2) * s]; };
-  const q = W.mapCanvas.width / W.SIZE, w = 140 * q; g.fillStyle = W.blank(); g.fillRect(0, 0, N, N); g.drawImage(W.mapCanvas, W.mapCanvas.width / 2 - w / 2, W.mapCanvas.height / 2 - w / 2 - 2 * q, w, w, 0, 0, N, N);
-  const up = W.area !== 'valley', inTown = W.area === 'town'; if (bridge && !up) { const [x, y] = at(0, BZ); g.fillStyle = '#74502f'; g.fillRect(x - 9, y - HALF * N / 140, 18, HALF * 2 * N / 140); }
-  g.textAlign = 'center'; g.font = '600 24px "Klee One",sans-serif'; g.lineWidth = 6; g.lineJoin = 'round'; const label = (t, x, y, c = '#26231d') => { g.strokeStyle = '#fffdf5'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-  for (const p of [...two.pins(), ...three.pins(), ...five.pins(), ...six.pins(), ...seven.pins(), ...eight.pins()]) { const [x, y] = at(p.x, p.z); pin(g, x, y, p.done ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); if (p.note) label(p.note, x, y + 34, '#a3210f'); }
-  if (S.stage >= 1 && !up) {
-    const L = sides(), pr = [['a', 'b', L.ab], ['b', 'c', L.bc], ['c', 'a', L.ca]];
-    for (const [i, j, l] of pr) if (S.pts[i] != null && S.pts[j] != null) { const a = at(W.POINTS[i].x, W.POINTS[i].z), b = at(W.POINTS[j].x, W.POINTS[j].z); g.lineWidth = 4; g.strokeStyle = '#d5301f'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.lineWidth = 6; label(l.toFixed(2) + 'm', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8, '#a3210f'); }
-    for (const k in W.POINTS) { const p = W.POINTS[k], [x, y] = at(p.x, p.z); pin(g, x, y, S.pts[k] != null ? '#d5301f' : '#fff', 10); g.lineWidth = 6; label(p.name, clamp(x, 70, N - 70), y - 20); }
-  }
-  g.lineWidth = 6; if (W.area === 'port') { label('潮目', ...at(-12, 42)); label('かもめ島', ...at(8, -62)); } else if (W.area === 'ebb') { label('海の底', ...at(28, 40)); label('沖の岩', ...at(8, -66)); } else if (W.area === 'sato') label('名のない白い所', ...at(-34, 8)); else if (W.area === 'toge') { label('かさねの町', ...at(-6, -66)); label('谷', ...at(24, -50)); } else if (W.area === 'kasane') label('かさねの町', ...at(0, 30)); else if (W.area === 'eno') label(S.map2?.keep ? '名なしの里の跡' : '絵の里', ...at(0, 12)); else if (W.area === 'hara') label('大橋の絵', ...at(-18, -22)); else if (W.area === 'shiome') { label('潮目', ...at(-12, 44)); label('かもめ島', ...at(8, -64)); } else if (W.area === 'soko') label('町の下', ...at(0, 24)); else if (W.area === 'shiro') label('千杭', ...at(0, 50)); else if (W.area === 'kawasuji' || W.area === 'harukawa') { label('海', ...at(0, 66)); label('山', ...at(-22, -66)); } else if (W.area === 'mukou') { label('谷', ...at(15, 64)); label('かさねの町', ...at(-15, -62)); } else if (W.area === 'yokoana') { label('谷', ...at(14, 60)); label('かさねの町', ...at(-14, -60)); } else if (W.area === 'mannaka') { label('谷の側', ...at(14, 42)); label('かさねの側', ...at(-14, -42)); } else if (W.area === 'kura') { label('先生の蔵', ...at(-14, 56)); label('谷への道', ...at(14, -74)); } else if (eight.chimei?.()) { const [n8, x8, z8] = eight.chimei(); label(n8, ...at(x8, z8)); } else if (inTown) { label('千杭', ...at(TOWN.kaname.x, 12)); label('四つ辻', ...at(TOWN.arena.x, TOWN.arena.z)); } else if (up) { label('堰の村', ...at(27, 22)); label('堰', ...at(U.weir.x, 14)); label('水源', ...at(0, -50)); } else label('谷戸村', ...at(0, 33)); if (S.stage >= 5 && !up) label('音無の里', ...at(0, -56)); { const [x, y] = at(P.x, P.z); pin(g, x, y, '#174a39', 11); label(eight.who || S.name, x, y + 34, '#174a39'); }
-  const n = $('notes'); n.replaceChildren(); const h = t => { const e = document.createElement('h3'); e.textContent = t; n.append(e); }, table = r => { const e = document.createElement('dl'); dl(e, r); n.append(e); };
-  h('いまの目的'); const t = document.createElement('div'); t.textContent = goal()[0]; n.append(t);
-  for (const [t5, r5] of [...eight.notes(), ...seven.notes(), ...six.notes(), ...five.notes()]) { h(t5); table(r5); }
-  if (S.stage >= 15) { h('千杭の境'); table([...three.count(), ['橋の刻印', `${S.brands.length}/5本`]]); }
-  if (S.stage >= 9) { h('堰からの高低差'); table(Object.keys(NAMES2).map(k => [NAMES2[k], S.marks[k] != null ? `${two.diff(k) > 0 ? '+' : '−'}${Math.abs(two.diff(k)).toFixed(3)}m` : '未測量'])); }
-  h(S.stage >= 6 ? '第一章の測点の誤差' : '測点の誤差'); table(Object.entries(W.POINTS).map(([k, p]) => [p.name, S.pts[k] != null ? `${S.pts[k]}mm` : '未測量'])); h('持ちもの'); table([...Object.keys(ITEM).map(k => [ITEM[k], S[k]]), ['むすび', S.food], ['歩いた距離', `${(S.dist / 1000).toFixed(2)}km`]]);
-  h('操作'); const o = document.createElement('div'); o.textContent = touchy() ? '画面の左をなぞって移動、右をなぞって見まわす。' : 'WASDで移動、ドラッグで見まわす。J=打つ、Space=かわす、E=話す・測る、R=むすび、M=野帳。'; n.append(o);
-  const s = document.createElement('button'); const lab = () => s.textContent = audio.muted ? '音を出す' : '音を消す'; lab(); s.onclick = () => { setMute(!audio.muted); lab(); }; n.append(s); $('book').hidden = false; save();
+  if (mode !== 'play') return; if (boss) return toast('戦いのあいだは、野帳をひらけない'); if (four.on()) return four.menu(); mode = 'panel'; clearMove(); W.drawMap(); S.tips.book = 1; $('book').hidden = false; $('book').scrollTop = 0; bookMap();
+  const g = goal(), d = g[1] == null ? null : Math.round(hyp(P.x - g[1], P.z - g[2])), part = S.stage >= 18 ? [eight, seven, six, five].map(q => [q.goal(), q.notes()]) : [], now = [], old = [], mine = part.find(q => q[0] && q[1].length), zure = '「ずれ」は、ほんとうの位置との差。小さいほど正確で、色のもどる所が広くなる';
+  if (mine) now.push(mine[1][0]); for (const q of part) for (const r of q[1]) if (r !== now[0]) old.push(r);
+  const add = (on, r) => (on ? now : old).push(r), ten = Object.entries(W.POINTS).map(([k, p]) => [p.name, S.pts[k] != null ? `測った　ずれ ${S.pts[k]}mm` : 'まだ']);
+  if (S.stage >= 15) add(S.stage < 18, ['千杭の境', [...three.count(), ['橋の刻印', `${S.brands.length}/5本`]]]); if (S.stage >= 9) add(S.stage < 15, ['堰からの高低差', Object.keys(NAMES2).map(k => [NAMES2[k], S.marks[k] != null ? `${two.diff(k) > 0 ? '+' : '−'}${Math.abs(two.diff(k)).toFixed(3)}m` : 'まだ']), '＋は堰より高い所、−は低い所']);
+  if (S.stage >= 1) add(S.stage < 9, [S.stage >= 6 ? '第一章で測った点' : '測る点', ten, zure]); old.push(['歩いた距離', [['はじめから', `${(S.dist / 1000).toFixed(2)}km`]]]);
+  writeNotes($('notes'), { goal: g[0], metre: d, how: S.stage === 3 && g[0].startsWith('橋') ? '材料はそろった。たもとへ行くと「橋を架ける」が出る' : S.stage < 18 && HOW[S.stage] || (d == null ? '' : `赤い旗の所まで行ってみよう。ボタンが出たら${touchy() ? '押す' : '押す(Eキーでもいい)'}`), now, old, needs: S.stage === 3 ? Object.values(BRIDGES).map(b => ({ name: b.name, rows: Object.entries(b.need).map(([k, n]) => [ITEM[k], S[k], n]) })) : [],
+    bag: [['むすび(食べると体力がもどる)', `${S.food}/${maxFood()}`], ...(S.stage >= 1 && S.stage < 3 ? Object.keys(ITEM).map(k => [ITEM[k], S[k]]) : [])], keys: touchy() ? [[['画面の左'], 'なぞって歩く'], [['画面の右'], 'なぞって見まわす'], [['打'], '打つ'], [['避'], 'かわす'], [['食'], 'むすびを食べる']] : [[['W', 'A', 'S', 'D'], '歩く'], [['ドラッグ'], '見まわす'], [['J'], '打つ'], [['Space'], 'かわす'], [['E'], '話す、測る'], [['R'], 'むすびを食べる'], [['M'], '野帳をひらく、とじる']], muted: () => audio.muted, onMute: () => setMute(!audio.muted) }); save();
 }
 function closeBook() { $('book').hidden = true; mode = 'play'; } $('bkclose').onclick = closeBook;
 
@@ -491,6 +492,7 @@ function update(dt) {
     if (!four.on()) S.dist += hyp(P.x - ox, P.z - oz);
     if (W.area === 'valley') for (const i of items) if (!i.gone && S.stage >= 1 && hyp(i.x - P.x, i.z - P.z) < 1.25) { i.gone = true; i.g.visible = false; S.took.push(i.id); S[i.kind]++; sfx('pick'); num(i.x, P.y + 1.3, i.z, `${ITEM[i.kind]} +1`, 'i'); }
     if (S.stage === 4 && !boss && P.z < -31 && !npc.crow.hide) meetCrow();
+    if (S.stage === 1 && !S.tips.book && S.dist > 25) { S.tips.book = 1; toast(touchy() ? '迷ったら、右上の「野帳」をひらこう' : '迷ったら、Mキーで野帳をひらこう'); }
     if (S.stage === 1 && !S.tips.foe && foes.some(f => f.st === 'chase')) { S.tips.foe = 1; toast('敵が縮んだら「かわす」。赤い芯が出たら「打つ」'); }
   }
   P.y = floorY(P.x, P.z, P); hero.group.position.set(P.x, P.y, P.z); hero.group.rotation.set(0, P.yaw, 0);
@@ -536,7 +538,7 @@ function gear(on) {
 // 操る人を替える。none は語りの場面で姿を消す
 function setHero(k, lamp = k === 'nagi') {
   const h = k === 'none' ? 'hero' : k; if (!heroes[h]) { heroes[h] = M.makeHuman(M.PEOPLE[h]); scene.add(heroes[h].group); if (h === 'nagi') { const l = heroes[h].lantern = new THREE.Group(), q = makeLantern(); q.position.y = -.46; l.add(q); l.position.set(0, -.44, 0); l.rotation.x = 1.15; heroes[h].armR.add(l); } }
-  for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; const own = ['hero', 'saza2', 'koma2'].includes(k); document.body.classList.toggle('side', !own); $('minit').textContent = own ? '野帳' : '休む'; if (k === 'saza2') $('nm').textContent = 'サザ'; else if (k === 'koma2') $('nm').textContent = 'コマ'; else if (k === 'hero') $('nm').textContent = S.name; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
+  for (const i in heroes) heroes[i].group.visible = false; hero = heroes[h]; hero.gone = k === 'none'; const own = ['hero', 'saza2', 'koma2'].includes(k); document.body.classList.toggle('side', !own); $('minit').textContent = own ? touchy() ? '野帳' : '野帳(M)' : '休む'; if (k === 'saza2') $('nm').textContent = 'サザ'; else if (k === 'koma2') $('nm').textContent = 'コマ'; else if (k === 'hero') $('nm').textContent = S.name; hero.lamp = lamp; if (hero.lantern) hero.lantern.visible = lamp;
 }
 Object.assign(kit, { cam, snap: () => { if (cut) cut.snap = true; }, setHero, cutTo: v => { cut = v; camInit = false; if (!v) document.body.classList.remove('cut'); }, mute: () => setMute(!audio.muted), gear });
 const two = chapter2(kit), three = chapter3(kit), four = side(kit), five = sea3(kit, sea2(kit, sea1(kit))), six = white3(kit, white2(kit, white1(kit))), seven = map3(kit, map2(kit, map1(kit))), eight = kura3(kit, kura2(kit, kura1(kit, tunnel3(kit, tunnel2(kit, tunnel1(kit, zero4(kit, zero3(kit, zero2(kit, zero1(kit))))))))));
